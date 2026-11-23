@@ -165,7 +165,7 @@ GeoAI-master-skills の外にある、地理空間のスキル集とライブラ
 - 今は取り込まない (2026-11-19 の判断): 外れた経路を止める条件と残すもの (`experiment-design` と重なる)。
 - 取り込まない点: MIPLIB と COPT に固有の手順、ソルバーの選び方の既定。
 
-## eve-esa/mcp-tool-registry と EVE の API (検討中、まだ取り込んでいない)
+## eve-esa/mcp-tool-registry と EVE の API (一部を取り込んだ)
 
 - 場所: <https://github.com/eve-esa/mcp-tool-registry> (2026-11-23 に 0060bbd (2026-11-20) を読んだ。README、`servers/` の各 `server.py` の呼び先、`servers/eve_retrieval/`)。EVE (Earth Virtual Expert、ESA Φ-lab) の API (`https://eve-chat.chat/api`) も、同じ日に無料枠のキーで試した。
 - ライセンス: Apache-2.0。中身は写していない。
@@ -175,3 +175,4 @@ GeoAI-master-skills の外にある、地理空間のスキル集とライブラ
   - `POST /retrieve` は、MCP を通さずに同じキーで呼べる。公開のコレクションの名前は `GET /collections/public` で取れる (ESA の各ポータルの資料、オープンアクセスの論文、Wikipedia、Wiley)。文書ごとに DOI、URL、題名、雑誌、年が付き、架空の衛星の質問には、しきい値 0.7 を超える文書が 0 件だった。1 回の消費は 30 トークン前後 (問いの書き換え)、3 秒前後。
 - 参考になりうる点: 手法や用語の出典を探す (スキルの references を書くとき)。EFFIS の焼失域と Sentinel-2 の指標の実装 (`servers/effis/`) は、同じ問いを解く手本として読める。
 - 気をつける点: 索引は運営側が更新するので、同じ問いでも結果が変わる。評価の実行の中で使うと、再現できなくなる。
+- 取り込んだ (2026-11-23、コードは写していない): `POST /retrieve` を MCP なしで呼ぶ `tools/eve_retrieve.py`。references を書くときの出典探しの道具で、評価の実行や分析の手順には使わない。同じ結果が後で返らなくても、いつ、どう探したかが残るように、検索の日時、元の問い、書き換え後の問い、コレクション、設定を 1 件 1 行で記録する。Wiley のコレクションは文書の形が違い (書誌は `metadata.additionalMetadata`、DOI の欄が無い)、DOI を ID やリンクから補わない。見つけた文書は手がかりで、引用の前に本体を読む。
