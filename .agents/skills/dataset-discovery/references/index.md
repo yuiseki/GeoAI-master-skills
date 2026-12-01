@@ -83,6 +83,9 @@
 | [gsi-inundation-estimate-kita-inbanuma-jp-2026-10](huggingface/yuiseki/gsi-inundation-estimate-kita-inbanuma-jp-2026-10.md) | 国土地理院の浸水推定図「北印旛沼」の浸水範囲の輪郭線 4版 (4行の GeoParquet、原典の GeoJSON と PDF つき)。撮影時点の推定で、深さは無い (PDL1.0) | 千葉県の北印旛沼の周り | 令和8年台風第25号、2026-09-22〜10-01 の時点、2026-10-31 取得 |
 | [un-pko-deployments](huggingface/yuiseki/un-pko-deployments.md) | 国連PKO部隊配置図から自動抽出した部隊配置点 (5,110件、ミッション・日付・兵科・規模)。正確性無保証 | PKOミッション展開地域 (8ミッション) | 2022〜2025年、2026-11-06 取得 |
 | [maff-tameike-list-jp-2026-03](huggingface/yuiseki/maff-tameike-list-jp-2026-03.md) | 農林水産省の農業用ため池一覧 (161,846件、座標・堤高・堤頂長・総貯水量・満水面積)。PDL 1.0 | 日本全国 (47都道府県) | 令和8年3月末時点、2026-11-06 取得 |
+| [estat-gis/](estat-gis/README.md) | 目録。e-Stat 統計 GIS の境界データ 54 件の引き方と、統計 LOD の SPARQL (WKT に Oracle の SRID が付く) | 日本 | 調査ごと。LOD は 2015 年で止まっている。2026-10-02 確認 |
+| [moj-chizu](moj-chizu.md) | 法務省の登記所備付地図データ。利用規約の読み方だけ (再配布可、Open Definition には非準拠)。中身は未実読 | 日本 | 2026-10-04 に規約を確認 |
+| [dagik-earth](dagik-earth.md) | Dagik Earth の各コンテンツの元データの対応表。画像は All Rights Reserved で使わない | 全球 | 2026-10-29 確認 |
 
 ## サービス
 
@@ -98,5 +101,6 @@
 | [nasa-gibs](nasa-gibs.md) | NASA GIBS の表示用衛星画像などを WMTS・WMS で取得する。元製品と許諾はレイヤーごと | 2026-10-25 に目録と1タイルを実読 |
 | [jma-obsdl](jma-obsdl.md) | 気象庁の観測所ごとの降水量などを CSV で返す。東京都 31 観測所の日別と時別の降水量 1974〜2025 年を実際に取得 | 2026-10-26 に取得。更新される |
 | [nasa-firms](nasa-firms.md) | 衛星の火災・熱異常の検出点。公開 KMZ を実読。CSV API は無料 MAP_KEY が必要 | 2026-10-25 に米国の7日間 KMZ を実読 |
+| [realearth](services/realearth.md) | SSEC RealEarth の衛星画像 API。短い間の量で透かしが入る | 直近の約 30 日。2026-11-03 に実測 |
 
 Natural Earth の国の面が、ほかのデータセットを結ぶ軸になる。どのキーで結べるかは各 reference の「Natural Earth との結合」にある。

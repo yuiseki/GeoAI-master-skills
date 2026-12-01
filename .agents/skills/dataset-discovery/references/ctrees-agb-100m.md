@@ -52,3 +52,11 @@ tables:
 ## 注意
 
 100m は粒度であり、1画素の実測精度ではない。年ごとの数値を単純に引いて変化と断定せず、不確実性、モデルの版、時間外挿を確認する。ほかの衛星由来の推定値との比較を「独立した現地検証」とは呼ばない。
+
+## サイトの規約との食い違いと、同じ団体のほかのデータ (2026-10-26 確認)
+
+- ctrees.org の利用規約 (terms-of-use) は、サイトからダウンロードするデータを「依頼制、個人・社内利用のみ、商用不可」とする。AWS Open Data の登録とデータセット DOI の CC BY 4.0 とは食い違う。再配布の根拠は AWS の登録と DOI の権利の記載に置き、公開の前にその版を保存する。食い違いは CTrees (info@ctrees.org) への確認が残る。
+- AWS Open Data にある CTrees のほかの 2 件 (どちらも匿名で `aws s3 ls --no-sign-request`、us-west-2):
+  - `ctrees-amazon-canopy-height`: アマゾンの樹高 4.78 m、2020〜2024 年の平均。Planet NICFI の派生物で NICFI の条件に従う。再配布の可否は NICFI の条件を読むまで未確認。先頭 1,000 件で 7.9 GB、全体は 1,000 件を超え未測定。
+  - `ctrees-tree-height-ca-2020`: カリフォルニアの樹高 2020 (NAIP から)、CC BY 4.0。先頭 1,000 件で 18.4 GB、全体は未測定。
+- `agb_100m_global/` の Icechunk の合計の大きさは未測定。GitHub の `ctrees-products/open-data-examples` に、Icechunk 経由で AGB を切り出すノートブックがある (ライセンスの記載は無い)。

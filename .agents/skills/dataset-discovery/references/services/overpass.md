@@ -57,3 +57,6 @@ curl -sS -G 'https://overpass.yuiseki.net/api/interpreter' \
 - 範囲を area で指すのは、行政区域のような面を使うため。area の ID は、`nominatim` で名前から `osm_type` と `osm_id` を引き、relation なら 3600000000 を足す。
 - クエリが重いときは、範囲を狭める。
 - 件数を `osm-japan-src-2026-08` と比べるなら、時点の差 (約 11 か月) を結論に書く。
+
+- 名前の照合は完全一致で書く。`["name"="X"]` は索引を使うが、`~"^X$",i` は走査になり、広い範囲では時間切れになる。大文字小文字の揺れは綴りを並べて吸収する (別の自前インスタンスで確認)。
+- 同時に流せるのは 1 件。連続して投げると 429 になる。`/api/status` の "Slot available after" を見て待つ。

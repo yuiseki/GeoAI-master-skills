@@ -165,4 +165,8 @@ select * replace (ST_SetCRS(geometry, 'EPSG:4326') as geometry) from airports
 
 型は列名で決めてある。 `regions.local_code` の `02` は文字列のまま。自分で CSV を読み直すと数値の 2 になる。
 
+OpenFlights と取り違えない。 「OurAirports は古い」という話はたいてい OpenFlights のこと。OpenFlights は空港が 2017 年 1 月、路線が 2014 年 6 月で止まり (ODbL、路線は自身で historical value only と書く)、空港の上流は DAFIF (2006) と OurAirports。OurAirports は毎晩作り直され、2026-10-06 に 86,205 件だった。名前の似た `OpenAirports` との取り違えも起きる。人から聞いた性質は、書く前に自分で測る。
+
+配信の日付は中身の日付ではない。 ダウンロードページの日付は配信物を作り直した時刻。2026-10-06 の実測で `navaids.csv` と `countries.csv` は 11 日間バイト一致だった。鮮度はファイルごとに中身で確かめる。
+
 東京 23 区の中心部 (EPSG:6677 の x −18,000〜−2,000、y −40,000〜−28,000) のヘリポートは 391 件で、OpenStreetMap の東京 23 区の凍結版の `aeroway` が `helipad` か `heliport` の 83 件のうち 68 件と、50 m 以内で 1 対 1 に重なった (2026-10-16)。OSM にあって OurAirports に無いものが 15 件ある。

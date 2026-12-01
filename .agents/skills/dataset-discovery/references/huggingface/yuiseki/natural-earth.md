@@ -146,6 +146,8 @@ qualify row_number() over (partition by ISO_A3_EH order by (ADM0_A3 = ISO_A3_EH)
 
 ジオメトリの無いレイヤーがある。 `ne_10m_admin_0_names` は geometry 列を持つが 505 件すべて NULL。国名の別表記の表として使う。
 
+admin-2 の名前は一意でない。 `ne_10m_admin_2_counties` の 3,224 郡に、"name type" の文字列は 1,957 種類しかない。1 州にしか無い名前は 1,533 (名前の 78%) だが、複数の州にある名前の行が 1,691 (行の 52%)。Washington County は 30 州、Jefferson County は 25 州にある。名前で結ぶ、名前で文を作るなら、一意な 1,533 件に絞るか、州名を添えるか、FIPS を使う。州は `REGION` 列で結ぶ。`iso_3166_2` は `US-53` と `US-WA` の形が混ざるので使わない (2026-09-27)。
+
 ## 確かめた日
 
 2026-10-10 に `hf://` から DuckDB 1.5.5 以上で読んで実測した。データセットの取得日は 2026-10-06 (カードの記載)。

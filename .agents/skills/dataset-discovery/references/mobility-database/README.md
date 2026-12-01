@@ -31,3 +31,9 @@ contents:
 国コードの上位は US 2,509、FR 1,177、JP 827。これらは公開フィードの登録件数であり、交通サービスの総数ではない。1 行は目録の1フィードであり、停留所、運行便、利用者の観測ではない。`id` はこの目録内の識別子。複数フィードを地域で結ぶなら国コードと bbox の有無、feed の範囲を実ファイルで確認する。
 
 [利用条件](https://mobilitydatabase.org/terms-and-conditions)は、目録メタデータを CC0 1.0 とし、個々の GTFS 等には提供者の条件を適用する。`urls.license` が空欄でも自由利用と決めない。`urls.latest` は更新され得る。分析で使う場合は CSV の SHA-256 と取得日を保存し、各フィードの URL・版・許諾を別途固定する。フィード本体の一括ミラーや Hugging Face への再配布は行わない。API の認証方式の値は[カタログのスキーマ](https://github.com/MobilityData/mobility-database-catalogs)を参照する。
+
+## 日本のフィード (2026-10-26 確認)
+
+`feeds_v2.csv` の日本の GTFS は 647 件 (active 583、inactive 50、deprecated 14)。active はすべて `is_official` で、認証は無い。ホストは `api.gtfs-data.jp` 539、`api-public.odpt.org` 43、`ckan.hoda.jp` 1。active のライセンス欄は CC BY 4.0 が 477、CC0 が 68、CC BY 2.1 JP が 34、独自の条件が 4 (掛川市 2、DonanbusGTFS の GitHub 1、ODPT 基本ライセンス 1)。ODPT 基本ライセンスは再配布を禁じる。
+
+ライセンス欄は登録に基づく二次情報。公開や再配布の前に、各フィードの配布元の表示を 1 件ずつ一次情報で確かめる。ODPT の 43 件の中身は未調査。API は `api.mobilitydatabase.org/v1` で、無料登録の refresh token から access token を作る (仕様のページは 302 で未読)。最新版のミラーは `files.mobilitydatabase.org/<id>/latest.zip`。API のコードは Apache-2.0。

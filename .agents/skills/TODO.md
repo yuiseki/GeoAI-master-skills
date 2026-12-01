@@ -173,6 +173,9 @@
       - [x] `references/hydrosheds/hydrorivers-v1.md`: Greenland の河川区間を実読、レベル12の流域に全行結合
     - [x] `references/global-fishing-watch/README.md`: CC BY-NC、API 認証、v5 への更新を記録。実データは未取得
     - [x] `references/plateau/README.md`: 都市別 CityGML の目録 API と都市ごとの版を記録
+    - [x] `references/estat-gis/README.md`: search_detail の JSON で境界 54 件を列挙、統計 LOD の WKT の SRID
+    - [x] `references/moj-chizu.md`: 登記所備付地図データの利用規約の判定。中身は未実読
+    - [x] `references/dagik-earth.md`: Dagik Earth の元データの対応表
     - [x] `references/virtual-shizuoka/README.md`: 公開 S3 の年別目録と2025年の点群1タイルを実読。CRS は未特定
     - [x] `references/timezone-boundary-builder.md`: 2026d の now 版 GeoJSON を実読。境界データの ODbL を確認
     - [x] `references/dynamic-world.md`: 配布元の説明から書いた (中身は未実測。実測には Earth Engine の認証が要る)
@@ -189,6 +192,7 @@
     - [x] `references/jaxa-earth/README.md`: JAXA Earth API の STAC と COG。登録不要、root の 112 件と AI 向けカタログの 119 件の差、COG に CRS が無いこと、利用条件
     - [x] `references/services/README.md`: 自前のサービスの目録
       - [x] `references/services/overpass.md`、`nominatim.md`、`valhalla.md`、`taginfo.md`
+      - [x] `references/services/realearth.md`: 量で入る透かしを実測
   - [x] `data-variable-semantics`: 分析に使う変数が、問いの言葉と同じものを指しているかを一次資料の定義と実データで照合する
     - [x] `references/missingness.md`: 欠測、0、検出の限界、打ち切りの区別と扱い方
   - [x] `data-quality-audit`: このデータの品質で、この分析の結論を支えられるかを判断する。位置と属性の正確さ、一貫性、完全性、時間、来歴、使ってよいか
