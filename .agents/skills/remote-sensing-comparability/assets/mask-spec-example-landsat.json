@@ -1,0 +1,70 @@
+{
+ "schema_version": 1,
+ "provider": "planetary-computer",
+ "collection": "landsat-c2-l2",
+ "item_id": "LC09_L2SP_110036_20240912_02_T1",
+ "product_id": "LC09_L2SP_110036_20240912_20240913_02_T1",
+ "platform": "landsat-9",
+ "processing_baseline": "L2SP",
+ "qa_assets": {
+  "qa_pixel": {
+   "asset_id": "qa_pixel",
+   "item_id": "LC09_L2SP_110036_20240912_02_T1",
+   "product_id": "LC09_L2SP_110036_20240912_20240913_02_T1"
+  },
+  "qa_radsat": {
+   "asset_id": "qa_radsat",
+   "item_id": "LC09_L2SP_110036_20240912_02_T1",
+   "product_id": "LC09_L2SP_110036_20240912_20240913_02_T1"
+  }
+ },
+ "auxiliary_qa": {
+  "sr_qa_aerosol": {
+   "asset_id": "qa_aerosol",
+   "item_id": "LC09_L2SP_110036_20240912_02_T1",
+   "product_id": "LC09_L2SP_110036_20240912_20240913_02_T1"
+  }
+ },
+ "bands": [
+  "red",
+  "nir08",
+  "swir16"
+ ],
+ "target": {
+  "item_id": "LC09_L2SP_110036_20240912_02_T1",
+  "asset_id": "red",
+  "product_id": "LC09_L2SP_110036_20240912_20240913_02_T1",
+  "grid": {
+   "crs": "EPSG:32653",
+   "transform": [
+    30.0,
+    0.0,
+    390885.0,
+    0.0,
+    -30.0,
+    3946515.0
+   ],
+   "width": 7691,
+   "height": 7811
+  }
+ },
+ "same_product_evidence": [
+  "qa_pixel, qa_radsat, qa_aerosol and red are assets of the same STAC item LC09_L2SP_110036_20240912_02_T1 (Planetary Computer); their file names start with LC09_L2SP_110036_20240912_20240913_02_T1",
+  "MTL.json of the item has LANDSAT_PRODUCT_ID LC09_L2SP_110036_20240912_20240913_02_T1 and PROCESSING_LEVEL L2SP"
+ ],
+ "policy": {
+  "name": "clouds-and-shadows",
+  "rationale": "a land surface analysis with red, nir08 and swir16: cloud, dilated cloud, cloud shadow, cirrus and saturation of these three bands are excluded; water and snow are kept and counted; confidences are not used",
+  "exclude": [
+   "dilated_cloud",
+   "cloud",
+   "cloud_shadow",
+   "cirrus",
+   "saturated_used_band"
+  ],
+  "keep": [
+   "water",
+   "snow"
+  ]
+ }
+}

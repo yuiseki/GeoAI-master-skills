@@ -2,7 +2,7 @@
 conversion spec written by the analyst against the product's metadata and the file, and write the provenance.
 
     uvx --with numpy --with rasterio python to_reflectance.py IN.tif --spec SPEC.json --out OUT.tif \
-        --provenance PROV.json [--metadata MTD_MSIL2A.xml|MTL.json] [--mask VALID.tif]
+        --provenance PROV.json [--metadata MTD_MSIL2A.xml|MTL.json] [--mask VALID.tif [--mask-provenance MASK.json]]
 
 Products: Sentinel-2 L2A, and Landsat 4, 5, 7, 8, 9 Collection 2 Level-2 surface reflectance bands. Not L1C, not
 Landsat Level-1, not surface temperature.
@@ -27,7 +27,11 @@ Fill values, the file's NoData, non-finite values, pixels outside the file's own
 alpha, read with read_masks) and pixels where the optional external mask is 0 are invalid before converting; every
 pixel is valid or invalid. DN specs must list the product's fill 0 in fill_values; reflectance specs must not (0 is a
 valid reflectance). The external mask must be one band of 0 (drop) and 1 (keep) on the input's grid, finite, with no
-missing pixel; it is recorded as applied with its SHA-256, and it is not a quality mask.
+missing pixel; it is recorded as applied with its SHA-256, and it is not a quality mask (quality_mask_applied: false).
+With --mask-provenance, the provenance of a mask made by quality_mask.py, the mask is a quality mask only when its
+SHA-256, a successful run, the product, the platform, the grid, the band and the recorded evidence that the QA and
+the image come from one product all agree; then quality_mask_applied is true and the provenance keeps the policy and
+the count of pixels the QA kept apart from the count left after the conversion. Anything else stops the run.
 
 Valid values are converted in float64 and written as float32 with NaN as NoData, on the input's grid (no reprojection
 or resampling), with no scale or offset tags. Negative reflectance and reflectance above 1 are kept and counted, never
@@ -35,7 +39,7 @@ clipped or dropped. The file is processed in strips of rows, so its size is limi
 
 The provenance JSON records the input and output (SHA-256), the spec, the coefficients and formula, the states and
 their evidence, the conflicts and resolutions, the grid, the pixel accounting, reflectance minimum, maximum and mean
-(null when no pixel is valid), the run time, the library versions, and quality_mask_applied: false.
+(null when no pixel is valid), the run time, the library versions, and quality_mask_applied.
 
 The output and the provenance may not be the same file as the input, the spec, the metadata, the mask or each other
 (symlinks and hardlinks included). Both are written to temporary files and renamed, the provenance first, so an
@@ -419,7 +423,48 @@ def _grid(src):
             "width": src.width, "height": src.height}
 
 
-def convert(inp, spec, out, mask_path=None, metadata=None):
+def check_quality_mask(qm, spec, grid, mask_path):
+    """Errors when the provenance qm of a quality mask (quality_mask.py) does not belong to this conversion: the
+    mask file's SHA-256, a successful run, the product, the grid, the band, and the recorded link between the QA and
+    the image."""
+    errors = []
+    if not isinstance(qm, dict):
+        return ["the mask provenance is not a JSON object"]
+    if qm.get("kind") != "quality_mask" or qm.get("schema_version") != 1:
+        errors.append(f"the mask provenance kind {qm.get('kind')!r} (schema {qm.get('schema_version')}) is not a "
+                      "quality_mask of schema 1")
+    if qm.get("status") != "ok":
+        errors.append(f"the quality mask run has status {qm.get('status')!r}, not ok")
+    out = qm.get("output") or {}
+    if out.get("sha256") != _sha256(mask_path):
+        errors.append("the mask file's SHA-256 is not the one in its provenance: the mask was changed or is another "
+                      "file")
+    if qm.get("product_id") != spec.get("product_id") or (qm.get("target") or {}).get("product_id") != \
+            spec.get("product_id"):
+        errors.append(f"the quality mask is for product {qm.get('product_id')}, the spec converts "
+                      f"{spec.get('product_id')}: a mask is not applied to another acquisition or processing version")
+    if str(qm.get("platform")).lower() != str(spec.get("platform")).lower():
+        errors.append(f"the quality mask is for {qm.get('platform')}, the spec says {spec.get('platform')}")
+    if qm.get("grid") != grid:
+        errors.append(f"the quality mask's grid {qm.get('grid')} is not the input's grid {grid}")
+    names = []
+    for b in qm.get("bands") or []:
+        try:
+            names.append((s2_band(b["name"]) if str(spec.get("platform")).lower() in S2_PLATFORMS else b["name"],
+                          b["number"]))
+        except (SpecError, KeyError, TypeError):
+            names.append((None, None))
+    want = s2_band(spec["band_name"]) if str(spec.get("platform")).lower() in S2_PLATFORMS else spec["band_name"]
+    if not any(n == want and num == spec.get("band_number") for n, num in names):
+        errors.append(f"band {spec['band_name']} (number {spec.get('band_number')}) is not among the bands the quality "
+                      f"mask was made for {qm.get('bands')}")
+    ev = (qm.get("same_product") or {}).get("evidence")
+    if not (isinstance(ev, list) and ev and all(isinstance(e, str) and e.strip() for e in ev)):
+        errors.append("the quality mask records no evidence that its QA and the image come from one product")
+    return errors
+
+
+def convert(inp, spec, out, mask_path=None, metadata=None, mask_provenance=None):
     """Check and convert into a temporary file beside out. Returns (temporary path, provenance with status ok) and
     leaves the rename to the caller, so that the output and its provenance are committed together; or raises
     SpecError with every reason found, leaving nothing behind."""
@@ -446,6 +491,13 @@ def convert(inp, spec, out, mask_path=None, metadata=None):
         internal = _internal_mask_kind(src)
         if mask_path:
             errors += check_external_mask(mask_path, grid)
+        qm = None
+        if mask_provenance is not None:
+            qm = json.loads(Path(mask_provenance).read_text(encoding="utf-8"))
+            if not mask_path:
+                errors.append("--mask-provenance needs the mask itself (--mask)")
+            elif not errors or not any("mask" in e for e in errors):
+                errors += check_quality_mask(qm, spec, grid, mask_path)
         if errors:
             raise SpecError(errors)
         tmp = out.with_name(out.name + ".partial.tif")
@@ -519,8 +571,17 @@ def convert(inp, spec, out, mask_path=None, metadata=None):
             "internal_mask": internal,
             "external_mask": {"applied": False} if not mask_path else {
                 "applied": True, "path": str(mask_path), "sha256": _sha256(mask_path),
-                "role": "user-supplied valid-pixel mask (0 drop, 1 keep); not a quality mask"},
-            "grid": grid, "pixels": counts, "reflectance": stats, "quality_mask_applied": False}
+                "role": ("quality mask made from the product's QA (see quality_mask)" if qm is not None else
+                         "user-supplied valid-pixel mask (0 drop, 1 keep); not a quality mask")},
+            "grid": grid, "pixels": counts, "reflectance": stats, "quality_mask_applied": qm is not None,
+            "quality_mask": None if qm is None else {
+                "provenance": str(mask_provenance), "provenance_sha256": _sha256(mask_provenance),
+                "policy": qm.get("policy"), "qa_applied": qm.get("qa_applied"),
+                "qa_not_applied": qm.get("qa_not_applied"), "resampling": qm.get("resampling"),
+                "valid_by_qa": (qm.get("pixels") or {}).get("valid"),
+                "aoi": qm.get("aoi"), "scope": qm.get("quality_mask_scope"),
+                "note": "valid_by_qa counts the pixels the QA keeps; pixels.valid counts what is left after the "
+                        "conversion also removed fill, NoData, the file's own mask and non-finite values"}}
 
 
 def _same(a, b):
@@ -582,10 +643,13 @@ def main(argv=None):
     ap.add_argument("--provenance", required=True)
     ap.add_argument("--metadata", help="MTD_MSIL2A.xml (Sentinel-2) or MTL.json (Landsat) of the product")
     ap.add_argument("--mask", help="a valid-pixel mask on the same grid, one band of 0 (drop) and 1 (keep)")
+    ap.add_argument("--mask-provenance", help="the provenance JSON of a quality mask made by quality_mask.py; with "
+                    "--mask. Only then is quality_mask_applied true")
     a = ap.parse_args(argv)
     inp, out, prov = (Path(os.path.abspath(x)) for x in (a.input, a.out, a.provenance))
     out_tmp = out.with_name(out.name + ".partial.tif")
-    sources = {"input": inp, "spec": a.spec, "metadata": a.metadata, "mask": a.mask}
+    sources = {"input": inp, "spec": a.spec, "metadata": a.metadata, "mask": a.mask,
+               "mask provenance": a.mask_provenance}
     sources = {k: Path(os.path.abspath(v)) for k, v in sources.items() if v}
     clash = [k for k, v in {**sources, "output": out, "temporary output": out_tmp}.items() if _same(prov, v)]
     if clash or _same(prov.with_name(prov.name + ".partial"), out):
@@ -600,7 +664,7 @@ def main(argv=None):
             raise SpecError([f"the output path is the {k} (links included)" for k in clash])
         spec = json.loads(Path(a.spec).read_text(encoding="utf-8"))
         meta = Path(a.metadata).read_bytes() if a.metadata else None
-        out_tmp, record = convert(inp, spec, out, a.mask, meta)
+        out_tmp, record = convert(inp, spec, out, a.mask, meta, a.mask_provenance)
         record.update({"run_at": run_at, "versions": _versions(), "spec": _jsonable(spec)})
         _commit(out_tmp, out, prov, record)
         print(json.dumps({k: record[k] for k in ("status", "pixels", "reflectance")}, allow_nan=False))

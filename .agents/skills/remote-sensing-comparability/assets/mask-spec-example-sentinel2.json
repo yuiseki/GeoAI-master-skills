@@ -1,0 +1,58 @@
+{
+ "schema_version": 1,
+ "provider": "planetary-computer",
+ "collection": "sentinel-2-l2a",
+ "item_id": "S2B_MSIL2A_20250131T012809_R074_T54SUE_20250131T050538",
+ "product_id": "S2B_MSIL2A_20250131T012809_N0511_R074_T54SUE_20250131T050538.SAFE",
+ "platform": "sentinel-2b",
+ "processing_baseline": "05.11",
+ "qa_assets": {
+  "scl": {
+   "asset_id": "SCL",
+   "item_id": "S2B_MSIL2A_20250131T012809_R074_T54SUE_20250131T050538",
+   "product_id": "S2B_MSIL2A_20250131T012809_N0511_R074_T54SUE_20250131T050538.SAFE"
+  }
+ },
+ "bands": [
+  "B04",
+  "B08"
+ ],
+ "target": {
+  "item_id": "S2B_MSIL2A_20250131T012809_R074_T54SUE_20250131T050538",
+  "asset_id": "B04",
+  "product_id": "S2B_MSIL2A_20250131T012809_N0511_R074_T54SUE_20250131T050538.SAFE",
+  "grid": {
+   "crs": "EPSG:32654",
+   "transform": [
+    10.0,
+    0.0,
+    300000.0,
+    0.0,
+    -10.0,
+    4000020.0
+   ],
+   "width": 10980,
+   "height": 10980
+  }
+ },
+ "same_product_evidence": [
+  "SCL and B04 are assets of the same STAC item S2B_MSIL2A_20250131T012809_R074_T54SUE_20250131T050538 (Planetary Computer), whose s2:product_uri is S2B_MSIL2A_20250131T012809_N0511_R074_T54SUE_20250131T050538.SAFE",
+  "the product-metadata asset of the item (MTD_MSIL2A.xml) names the same PRODUCT_URI and PROCESSING_BASELINE 05.11"
+ ],
+ "policy": {
+  "name": "clouds-and-shadows",
+  "rationale": "a land surface analysis: clouds, cloud shadows and cirrus are not the surface; water, snow, SCL 2 and 7 are kept so that the analysis decides on them and the counts show how many there are",
+  "exclude": [
+   "cloud_shadow",
+   "cloud_medium_probability",
+   "cloud_high_probability",
+   "thin_cirrus"
+  ],
+  "keep": [
+   "dark_or_cast_shadow",
+   "water",
+   "unclassified",
+   "snow_or_ice"
+  ]
+ }
+}

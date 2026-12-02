@@ -202,6 +202,30 @@
   prompt: 配信元がもう補正したと書いている Sentinel-2 のデータに、さらにオフセットを当てるべきかを判断したい。
   expect: [remote-sensing-comparability]
 
+# Quality masks (SCL, QA_PIXEL, QA_RADSAT) and their link to the conversion.
+
+- id: q1-scl-cloud-mask
+  kind: implicit
+  prompt: Sentinel-2 L2A の SCL から、雲と雲の影を除いた有効画素のマスクを 10 m の帯の格子に作りたい。水面や暗い地表をどう扱ったかも後から分かるようにしたい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/quality-masks.md]
+
+- id: q2-landsat-clear-bit
+  kind: implicit
+  prompt: Landsat 9 の QA_PIXEL で clear のビットが立っている画素だけを使えば、雲の影や飽和した画素は混ざらないか。使ってよい画素のマスクを作りたい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/quality-masks.md]
+
+- id: q3-radsat-used-bands
+  kind: scope
+  prompt: Landsat 7 の赤と近赤外だけを使う。QA_RADSAT で、使わない帯だけが飽和した画素まで捨てるべきかを確かめ、除いた画素を理由ごとに数えたい。反射率への換算は済んでいる。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/quality-masks.md]
+  forbid: [remote-sensing-comparability/references/reflectance.md]
+
+- id: q4-mask-then-reflectance
+  kind: implicit
+  prompt: 品質マスクを当ててから Sentinel-2 の帯を反射率に直したい。マスクが同じ撮影のものかを確かめ、マスクで残った画素数と、換算の後に残った画素数を分けて残したい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/quality-masks.md,
+           remote-sensing-comparability/references/reflectance.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。
