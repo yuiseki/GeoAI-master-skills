@@ -57,6 +57,7 @@ Google の Geospatial Analytics Playground (POI、道路の交通、通りの画
 | 国や地点を似たものどうしに分けたい | clustering-analysis、dimensionality-reduction |
 | おかしな値、突出した場所を見つけたい | anomaly-detection |
 | 大雨や浸水の前と後の SAR (Sentinel-1) を比べ、どこが変わったかを記録と突き合わせたい | sar-change-detection |
+| 光学衛星画像 (Sentinel-2、Landsat) の値を地表面反射率として正しく読み、変換の根拠と来歴を残したい | remote-sensing-comparability |
 | 点 (施設、事件) が集まっているか知りたい | point-pattern-analysis |
 | 点のパターンが、どんな過程 (説明変数で変わる強度、観測していない環境、引き合い) から生まれたかをモデル化したい | spatial-process-modeling |
 | 歩いて何分か、道のりで測りたい | spatial-network-analysis |
@@ -86,7 +87,7 @@ Google の Geospatial Analytics Playground (POI、道路の交通、通りの画
 |---|---|---|---|
 | 問いを決める | 因果を問う (因果の問いのときだけ、準備の前に) | この因果効果を、このデータと仮定から識別できるか。処置、結果、推定の対象、調整する変数、してはいけない変数、識別の仮定は何か | causal-design |
 | 問いを決める | 検証を計画する (結論が比較の結果や問いの読み方で決まるとき、流す前に) | 何を主張とし、どの結果なら支持し、どの結果なら退けるか。同じ結果を説明できる別の理由は何か。結果を見た後に何を変えたか | experiment-design |
-| 共通の準備 | データを知る | どのデータで答えられるか。変数は問いの言葉と同じものを指すか。その品質で結論を支えられるか。記録の多さは現象の多さか、観測のされやすさか。これから観測するならどこを測るか。位置を使い、共有し、公開してよいか | dataset-discovery、data-variable-semantics、data-quality-audit、observation-bias-audit、spatial-sampling-design、location-privacy |
+| 共通の準備 | データを知る | どのデータで答えられるか。変数は問いの言葉と同じものを指すか。その品質で結論を支えられるか。記録の多さは現象の多さか、観測のされやすさか。これから観測するならどこを測るか。位置を使い、共有し、公開してよいか | dataset-discovery、data-variable-semantics、data-quality-audit、observation-bias-audit、spatial-sampling-design、location-privacy、remote-sensing-comparability (光学衛星画像の値を反射率として読む) |
 | 共通の準備 | 単位を決めて、データをそろえる | 1 行は何か。複数のデータをどう結ぶか。ラスタの値をどう単位に集めるか。境界の違う区域の値をどう移すか。標高から水の流れと流域をどう求めるか。どんな特徴量を作るか | analysis-unit-design、spatial-data-integration、raster-data-integration、areal-interpolation、terrain-hydrology、spatial-feature-engineering |
 | 共通の準備 | 空間の関係を決める | 誰を誰の近傍とし、どう重みを付けるか。その選び方で結論が変わるか | spatial-weights-design |
 | 問いに応じた分析 | 予測して、評価を疑う | 基準は。評価の分け方は。点数は信じてよいか。どこまで良くなりうるか | eda-and-baseline、cross-validation-design、spatial-data-modeling、time-series-forecasting、spatiotemporal-modeling、spatial-interpolation、grid-risk-mapping、trajectory-prediction、spatial-gnn、leakage-audit、noise-ceiling-analysis、uncertainty-estimation、model-explanation |
@@ -120,7 +121,7 @@ Google の Geospatial Analytics Playground (POI、道路の交通、通りの画
 できるとしてもやらないこと (計算せずに答える、結果を見てから設定を変えて確認と呼ぶ、など) と、検査が保証しないことは [docs/boundaries.md](docs/boundaries.md) にある。
 
 扱わないもの (意図して外している):
-- 衛星画像や空中写真そのものの解析のうち、多クラスの画像の分類、物体検出、画像の基盤モデル。SAR の出来事の前後の比べ (sar-change-detection) と、2 つのクラスの画素の切り出しを単純なしきい値と並べて評価すること (image-segmentation) は扱う。
+- 衛星画像や空中写真そのものの解析のうち、多クラスの画像の分類、物体検出、画像の基盤モデル。SAR の出来事の前後の比べ (sar-change-detection) と、2 つのクラスの画素の切り出しを単純なしきい値と並べて評価すること (image-segmentation) は扱う。光学衛星画像は、保存値を地表面反射率に変換するところまで扱う (remote-sensing-comparability)。品質マスク、分光指標、画像どうしの比べはまだ無い。
 - 大きなジョブを壊さずに流す技術 (分割、再開、配布)。外のスキル集が詳しい ([docs/related-work.md](docs/related-work.md))。
 
 まだ無いもの (いずれ足す候補):

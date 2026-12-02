@@ -1,0 +1,31 @@
+{
+ "schema_version": 1,
+ "provider": "planetary-computer",
+ "api_version": "STAC API v1 (https://planetarycomputer.microsoft.com/api/stac/v1)",
+ "collection": "sentinel-2-l2a",
+ "item_id": "S2B_MSIL2A_20250131T012809_R074_T54SUE_20250131T050538",
+ "asset_id": "B04",
+ "product_id": "S2B_MSIL2A_20250131T012809_N0511_R074_T54SUE_20250131T050538.SAFE",
+ "platform": "sentinel-2b",
+ "product_level": "L2A",
+ "processing_baseline": "05.11",
+ "band_name": "B04",
+ "band_number": 3,
+ "radiometric_state": "raw_dn",
+ "preservation_state": "lossless",
+ "quantification_value": 10000,
+ "band_offsets": {
+  "B4": -1000.0
+ },
+ "scale": 0.0001,
+ "offset": -0.1,
+ "fill_values": [
+  0
+ ],
+ "coefficient_source": "product-metadata asset (MTD_MSIL2A.xml): BOA_QUANTIFICATION_VALUE 10000, BOA_ADD_OFFSET band_id 3 = -1000",
+ "state_evidence": [
+  "the GeoTIFF has no scale or offset tags and STAC has no raster:bands (dataset card planetary-computer/sentinel-2-l2a.md)",
+  "same DNs at every pixel as the Earth Search sentinel-2-c1-l2a COG of the same product, whose tags (0.0001, -0.1) agree with the product metadata (2026-12-02)"
+ ],
+ "conflicts": []
+}

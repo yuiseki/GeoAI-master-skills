@@ -184,3 +184,25 @@
   kind: implicit
   prompt: Landsat 5 と Landsat 9 の地表面反射率を雲や影を除いてから使いたい。品質の帯のどのビットを見ればよいか、センサーで違うかを知りたい。
   expect: [dataset-discovery, dataset-discovery/references/landsat-c2-l2.md]
+
+# Optical surface reflectance (added with the conversion step; the comparability of images is not built yet).
+
+- id: o1-dn-to-reflectance
+  kind: implicit
+  prompt: Sentinel-2 L2A と Landsat 9 の帯の値 (DN) を、地表面反射率に直したい。直し方と、その根拠を後から確かめられる形で残したい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/reflectance.md]
+
+- id: o2-baseline-offsets
+  kind: implicit
+  prompt: 処理基準の違う 2 つの Sentinel-2 の撮影 (02.12 と 05.11) がある。どちらにオフセットを当てるべきかを確かめてから反射率にしたい。
+  expect: [remote-sensing-comparability]
+
+- id: o3-already-corrected
+  kind: implicit
+  prompt: 配信元がもう補正したと書いている Sentinel-2 のデータに、さらにオフセットを当てるべきかを判断したい。
+  expect: [remote-sensing-comparability]
+
+- id: n6-land-cover-by-ward
+  kind: negative
+  prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。
+  forbid: [remote-sensing-comparability]

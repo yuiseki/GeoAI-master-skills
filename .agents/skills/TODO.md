@@ -13,7 +13,7 @@
     - [x] 課題 26 (スキルより前に凍結) で、スキルなしとありを流し、どの規則が破られるかを観測する (2026-10-17 に流した。結果は evals/ の下)
     - [ ] 救済の罠を、モデルの選び方によらずに起こす新しい課題を、スキルを直す前に凍結して流す
     - [ ] 観測した失敗に合わせた機械検査 (計画と記録の検査)。形式を埋めただけで通る検査は作らない
-- データを知る (6 / 6)
+- データを知る (7 / 7)
   - [x] `dataset-discovery`: 使えるデータセットを選び、列、粒度、時空間範囲、注意点を実測する
     - [x] `references/index.md`: データセット、目録、サービスの索引
     - [x] `references/huggingface/yuiseki/natural-earth.md`
@@ -217,6 +217,11 @@
     - [x] `references/proxies.md`
     - [x] `references/two-records.md`: 独立した 2 つの記録の重なりの比較 (record_overlap.py、東京のヘリポート)
     - [ ] 記録される確率の模型 (ポアソン回帰の努力の項)。必要が実測されたら
+  - [x] `remote-sensing-comparability`: 光学衛星画像 (Sentinel-2 L2A、Landsat C2 L2) の保存値を、配信アセットごとの補正の状態と値の保存の状態を分けて確かめた変換仕様で、地表面反射率に変換し、来歴を出す。決まらない状態と失われた値では変換しない
+    - [x] `references/reflectance.md`: 式、2 つの状態、fill と NoData と 0、既知解、GDAL の VRT との照合、実データ (Planetary Computer、Earth Search v1) の結果
+    - [ ] 品質マスク (Sentinel-2 の SCL、Landsat の QA_PIXEL と QA_RADSAT)
+    - [ ] 撮影どうしの比較可能性の表 (処理基準、配信元、センサー、季節、格子)
+    - [ ] 反射率に直した浮動小数の配信形式の実データでの確認
 - 単位を決めて、データをそろえる (6 / 6)
   - [x] `analysis-unit-design`: 分析の 1 行が何を表すか (点、格子、行政区、国、地域の組、それぞれ × 時間) を決める
   - [x] `spatial-data-integration`: 包含、最近傍、キー、集計で複数の地理データを単位に結合し、全ての行を数える

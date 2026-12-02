@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "provider": "planetary-computer",
+ "api_version": "STAC API v1 (https://planetarycomputer.microsoft.com/api/stac/v1)",
+ "collection": "landsat-c2-l2",
+ "item_id": "LC09_L2SP_110036_20240912_02_T1",
+ "asset_id": "red",
+ "product_id": "LC09_L2SP_110036_20240912_20240913_02_T1",
+ "platform": "landsat-9",
+ "product_level": "L2SP",
+ "processing_baseline": null,
+ "band_name": "red",
+ "band_number": 4,
+ "radiometric_state": "raw_dn",
+ "preservation_state": "lossless",
+ "reflectance_mult": 2.75e-05,
+ "reflectance_add": -0.2,
+ "scale": 2.75e-05,
+ "offset": -0.2,
+ "fill_values": [
+  0
+ ],
+ "coefficient_source": "mtl.json: REFLECTANCE_MULT_BAND_4 2.75e-05, REFLECTANCE_ADD_BAND_4 -0.2",
+ "state_evidence": [
+  "the GeoTIFF holds uint16 DNs without scale or offset tags; STAC raster:bands and the MTL give the same coefficients (dataset card planetary-computer/landsat-c2-l2.md, 2026-12-02)"
+ ],
+ "conflicts": []
+}
