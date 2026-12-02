@@ -248,3 +248,16 @@ def test_a_piece_without_a_record_shares_its_file_s_time():
     from run_tests import piece_estimate
     assert piece_estimate("f.py::test_a", "f.py", 3, {"f.py": 90.0}) == 30.0
     assert piece_estimate("f.py::test_a", "f.py", 3, {"f.py": 90.0, "f.py::test_a": 70.0}) == 70.0
+
+
+def test_a_file_known_only_by_its_pieces_counts_as_their_sum(tmp_path):
+    # once the table holds per-function seconds, the file's own row is gone; it must still be seen as long
+    from run_tests import estimate, expand, job_key
+    write(tmp_path / "s" / "test_slow.py", '"""uvx --with pytest pytest test_slow.py"""\n\n'
+          "def test_a():\n    pass\n\n\ndef test_b():\n    pass\n")
+    (job,) = plan(["s"], tmp_path)
+    d = {"s/test_slow.py::test_a": 400.0, "s/test_slow.py::test_b": 20.0, "x.py": 1.0}
+    assert estimate(job, d) == 420.0
+    pieces = expand([job], d, above=90, root=tmp_path)
+    assert [(job_key(p), estimate(p, d)) for p in pieces] == [("s/test_slow.py::test_a", 400.0),
+                                                              ("s/test_slow.py::test_b", 20.0)]

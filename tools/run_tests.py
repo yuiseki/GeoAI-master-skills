@@ -131,8 +131,12 @@ def write_durations(path, seconds):
 def estimate(job, durations):
     if "estimate" in job and job_key(job) not in durations:
         return job["estimate"]
-    if job_key(job) in durations:
-        return durations[job_key(job)]
+    key = job_key(job)
+    if key in durations:
+        return durations[key]
+    pieces = [v for k, v in durations.items() if k.startswith(key + "::")]
+    if pieces:
+        return sum(pieces)
     return statistics.median(durations.values()) if durations else 1.0
 
 

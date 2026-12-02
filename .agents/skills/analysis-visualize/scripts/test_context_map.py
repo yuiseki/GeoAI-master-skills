@@ -1,6 +1,7 @@
 """uvx --with numpy --with duckdb --with shapely --with matplotlib --with pytest pytest test_context_map.py"""
 
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -201,12 +202,13 @@ def test_memory_limit_stops_the_command_with_an_error(tmp_path):
     # 0.2 GB is reached while duckdb is imported: as MemoryError when bytecode is compiled, or as a failed
     # mmap of the shared library when the bytecode is cached. With fewer threads (OMP_NUM_THREADS=1) the import
     # fits and DuckDB's own allocation fails instead. On GitHub's runner the process was killed by a signal with
-    # nothing on stderr, or (2026-12-02) loading the spatial extension failed with "cannot map zero-fill pages".
+    # nothing on stderr, or (2026-12-02) loading the spatial extension failed with "cannot map zero-fill pages", or
+    # DuckDB's out-of-memory message (its wording varies between versions; it ends by suggesting memory_limit).
     # All are the cap stopping the run.
     assert out.returncode != 0
-    assert out.returncode < 0 or any(m in out.stderr for m in ("MemoryError", "failed to map segment",
-                                                              "cannot map zero-fill pages", "Out of Memory Error")), (
-        out.returncode, out.stderr[-1000:])
+    stopped_by_the_cap = re.search(r"memoryerror|failed to map segment|cannot map zero-fill pages|out ?of ?memory"
+                                   r"|memory_limit", out.stderr, re.I)
+    assert out.returncode < 0 or stopped_by_the_cap, (out.returncode, out.stderr[-1000:])
 
 
 def _pixel(geom, xy, fill):

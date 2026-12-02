@@ -26,7 +26,7 @@ jobs:
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
         with:
           version: "0.8.24"       # the uv of the eval images
-          save-cache: false
+          enable-cache: false
       - name: Skills checker
         run: uvx --python 3.12 --with pyyaml python .agents/skills/check_skills.py
 
@@ -46,8 +46,8 @@ jobs:
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
         with:
           version: "0.8.24"       # the uv of the eval images
-          # every shard restores the cache; one saves it (saving took 11-26 s at the end of each job)
-          save-cache: ${{ matrix.shard == 1 }}
+          # no cache: restoring the saved uv cache took 95-168 s per job (2026-12-02), longer than the downloads
+          enable-cache: false
       - name: Setup this shard needs
         id: needs
         run: echo "needs=$(python3 tools/run_tests.py --shard ${{ matrix.shard }}/8 --needs)" >> "$GITHUB_OUTPUT"
