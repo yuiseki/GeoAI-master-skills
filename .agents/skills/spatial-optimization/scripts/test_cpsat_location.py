@@ -205,7 +205,17 @@ def test_cflp_feasible_stop_reports_a_positive_gap():
     d = rng.uniform(0, 100, (n, m)).round(3)
     w = rng.integers(1, 9, size=n).astype(float)
     s = np.full(m, float(np.ceil(w.sum() / p * 1.1)))
-    res = solve_cflp(d, w, s, p, scale=100, time_limit_s=0.05, workers=1)
+    # 0.05 s of wall time found no solution at all on the CI runner (status UNKNOWN, every run since 2026-11-18);
+    # lengthen the limit only when nothing was found, so a slow machine still gets a stopped search to check
+    for limit in (0.05, 0.2, 1.0, 5.0):
+        try:
+            res = solve_cflp(d, w, s, p, scale=100, time_limit_s=limit, workers=1)
+            break
+        except SystemExit as e:
+            if "UNKNOWN" not in str(e):
+                raise
+    else:
+        pytest.fail("CP-SAT found no solution within 5 s")
     assert res["bound"] <= res["recomputed"]
     if res["status"] == "feasible":
         assert res["gap"] > 0

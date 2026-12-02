@@ -147,3 +147,15 @@
   kind: implicit
   prompt: 新しい駅ができたことで、周りの土地の値段が上がったのかを知りたい。
   expect: [causal-design]
+
+# Dataset references: the request names a data source; the reference with its licence and source notes must be read.
+
+- id: d1-digital-globe-sources
+  kind: implicit
+  prompt: デジタル地球儀の Dagik Earth に載っている雲や海面水温の画像を、自分の発表の地図に使いたい。そのまま使ってよいか、使えないなら元のデータは何かを知りたい。
+  expect: [dataset-discovery, dataset-discovery/references/dagik-earth.md]
+
+- id: d2-cadastral-map-xml
+  kind: implicit
+  prompt: 法務省の登記所備付地図データ (地図 XML) を使って、筆の境界を公開の地図に載せたい。利用規約で何ができて何ができないかを知りたい。
+  expect: [dataset-discovery, dataset-discovery/references/moj-chizu.md]
