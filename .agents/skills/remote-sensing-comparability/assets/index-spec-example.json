@@ -1,0 +1,37 @@
+{
+ "schema_version": 1,
+ "index": "NDMI",
+ "configuration": "standard",
+ "rationale": "the near-infrared and short-wave infrared contrast of one winter acquisition over central Tokyo, read beside the land cover; not a moisture measurement",
+ "denominator_tolerance": {
+  "value": 0.01,
+  "rationale": "about 100 quantization steps of the sum (0.0001 each for Sentinel-2 L2A) and of the order of the surface reflectance uncertainty after the atmospheric correction over dark targets (not measured here); independent errors of 0.005 in each band move the index by about 0.7 (one standard deviation) where A = B and |A + B| = 0.01, so the dark pixels that remain still need care"
+ },
+ "aoi": {
+  "whole_grid": true,
+  "rationale": "the 2 km window (EPSG:32654, 388000-390000, 3933000-3935000) is the area of the question"
+ },
+ "aggregation": {
+  "method": "area_mean",
+  "rule": "all_fine_pixels_valid",
+  "rationale": "B11 is a 20 m band; B08 is averaged over each 20 m pixel (four 10 m pixels, all valid) before the index, and the index is a 20 m quantity"
+ },
+ "bands": {
+  "nir": {
+   "reflectance": "tmp/jan31/B08_refl.tif",
+   "provenance": "tmp/jan31/B08_refl.json",
+   "quality_mask_provenance": "tmp/jan31/mask10.json"
+  },
+  "swir1": {
+   "reflectance": "tmp/jan31/B11_refl.tif",
+   "provenance": "tmp/jan31/B11_refl.json",
+   "quality_mask_provenance": "tmp/jan31/mask20.json"
+  }
+ },
+ "notes": [
+  "roles: green, red, nir, swir1, swir2; each index uses two (NDVI nir and red, NDWI green and nir, MNDWI green and swir1, NDBI swir1 and nir, NDMI nir and swir1, NBR nir and swir2)",
+  "configuration sentinel2_narrow_nir_b8a uses B8A (20 m) as nir instead of B8 (10 m)",
+  "the two quality masks (10 m and 20 m) come from the one SCL with the same policy; the script stops if their rules differ",
+  "the tolerance is the analyst's: there is no default, and this value is an example, not a recommendation"
+ ]
+}

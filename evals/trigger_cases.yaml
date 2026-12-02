@@ -248,6 +248,28 @@
   prompt: 雲の多い日と晴れた日の 2 つの Sentinel-2 の撮影で、両方とも使える画素だけのマスクを作りたい。範囲の中で、両方で有効、片方だけ有効、両方とも無効の画素を数えて残したい。
   expect: [remote-sensing-comparability, remote-sensing-comparability/references/comparability.md]
 
+# Spectral indices of one acquisition from checked surface reflectance.
+
+- id: i1-ndvi-from-reflectance
+  kind: implicit
+  prompt: 反射率への変換と雲のマスクを済ませた Sentinel-2 L2A の赤と近赤外から NDVI を作りたい。分母が 0 に近い画素や負の反射率をどう扱ったかを、後から確かめられる形で残したい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/spectral-indices.md]
+
+- id: i2-ndmi-10m-and-20m
+  kind: implicit
+  prompt: Sentinel-2 の B08 (10 m) と B11 (20 m) で NDMI を計算したい。解像度の違う帯をどうそろえたかを来歴に残したい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/spectral-indices.md]
+
+- id: i3-water-ndvi-scatter
+  kind: implicit
+  prompt: Landsat 9 の湖の窓で NDVI を計算したら、−84 や 108 のような値が出た。どの画素を除くべきかを、除いた数と残った値の範囲を見て決めたい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/spectral-indices.md]
+
+- id: i4-which-ndwi
+  kind: implicit
+  prompt: Landsat 8 で NDWI を計算したい。NDWI にはいくつか定義があると聞いたので、どの帯の組み合わせかを確かめてから計算し、使った帯の番号を残したい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/spectral-indices.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。

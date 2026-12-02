@@ -260,7 +260,8 @@ def todo_problems(root):
     return problems
 
 
-PACKAGES = {"sklearn": "scikit-learn", "yaml": "pyyaml", "PIL": "pillow", "skimage": "scikit-image", "vroom": "pyvroom"}
+PACKAGES = {"sklearn": "scikit-learn", "yaml": "pyyaml", "PIL": "pillow", "skimage": "scikit-image", "vroom": "pyvroom",
+            "dea_tools": "dea-tools"}
 BRINGS = {"scikit-learn": {"numpy", "scipy", "joblib"}, "scipy": {"numpy"}, "rasterio": {"numpy"},
           "pandas": {"numpy"}, "shapely": {"numpy"}, "pyproj": set(), "statsmodels": {"numpy", "scipy", "pandas"},
           "geopandas": {"numpy", "pandas", "shapely", "pyproj"}, "esda": {"numpy", "scipy", "libpysal"}}
