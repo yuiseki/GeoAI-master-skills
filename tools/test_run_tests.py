@@ -102,3 +102,79 @@ def test_uvx_picks_the_same_python_everywhere_unless_told():
     from run_tests import clean_env
     assert clean_env({"PATH": "/bin"})["UV_PYTHON"] == "3.12"
     assert clean_env({"PATH": "/bin", "UV_PYTHON": "3.13"})["UV_PYTHON"] == "3.13"
+
+
+# Sharding: CI splits the jobs over several runners. The split must cover every job once, balance the known
+# durations, and be the same on every runner (each runner computes it alone).
+
+def _jobs(*names):
+    return [{"argv": ["uvx", "pytest", n], "cwd": ROOT, "files": [n]} for n in names]
+
+
+def test_a_shard_is_k_of_n():
+    from run_tests import parse_shard
+    assert parse_shard("2/4") == (2, 4)
+    for bad in ("0/4", "5/4", "4", "a/b", "1/0"):
+        with pytest.raises(ValueError):
+            parse_shard(bad)
+
+
+def test_the_shards_cover_every_job_once():
+    from run_tests import assign
+    jobs = _jobs(*[f"t{i}.py" for i in range(11)])
+    shards = assign(jobs, {}, 3)
+    names = [j["files"][0] for s in shards for j in s]
+    assert sorted(names) == sorted(j["files"][0] for j in jobs) and len(names) == len(set(names))
+
+
+def test_known_durations_are_balanced_longest_first():
+    from run_tests import assign
+    d = {f"t{i}.py": float(i) for i in range(1, 9)}          # 1..8 s, 36 s in all
+    shards = assign(_jobs(*d), d, 2)
+    assert [sum(d[j["files"][0]] for j in s) for s in shards] == [18.0, 18.0]
+    # inside a shard the longest job starts first, so it does not run alone at the end
+    for s in shards:
+        est = [d[j["files"][0]] for j in s]
+        assert est == sorted(est, reverse=True)
+
+
+def test_a_job_without_a_record_counts_as_the_median_of_the_known_ones():
+    from run_tests import estimate
+    d = {"a.py": 1.0, "b.py": 3.0, "c.py": 100.0}
+    assert estimate(_jobs("new.py")[0], d) == 3.0
+    assert estimate(_jobs("a.py")[0], d) == 1.0
+    assert estimate(_jobs("new.py")[0], {}) == 1.0
+
+
+def test_the_split_does_not_depend_on_the_order_of_the_plan():
+    from run_tests import assign
+    d = {"a.py": 5.0, "b.py": 5.0, "c.py": 5.0, "d.py": 1.0}
+    one = assign(_jobs("a.py", "b.py", "c.py", "d.py"), d, 2)
+    two = assign(_jobs("d.py", "c.py", "b.py", "a.py"), d, 2)
+    assert [[j["files"][0] for j in s] for s in one] == [[j["files"][0] for j in s] for s in two]
+
+
+def test_the_lock_group_has_one_key_whatever_its_files(tmp_path):
+    from run_tests import job_key
+    write(tmp_path / "evals" / "test_x.py", '"""Tests for x."""\n')
+    write(tmp_path / "evals" / "test_y.py", '"""Tests for y."""\n')
+    (rest,) = plan(["evals"], tmp_path)
+    assert job_key(rest) == "__lock__"
+    assert job_key(_jobs("s/test_a.py")[0]) == "s/test_a.py"
+
+
+def test_durations_are_read_and_written_as_tsv(tmp_path):
+    from run_tests import read_durations, write_durations
+    p = tmp_path / "d.tsv"
+    write_durations(p, {"b.py": 2.25, "a.py": 10.0})
+    assert p.read_text(encoding="utf-8").splitlines() == ["path\tseconds", "a.py\t10.0", "b.py\t2.2"]
+    assert read_durations(p) == {"a.py": 10.0, "b.py": 2.2}
+    assert read_durations(tmp_path / "missing.tsv") == {}
+
+
+def test_the_committed_durations_name_jobs_that_exist():
+    # a stale table only costs balance, but a renamed test would silently fall back to the median
+    from run_tests import job_key, read_durations
+    table = read_durations(ROOT / "tools" / "test_durations.tsv")
+    keys = {job_key(j) for j in plan([])}
+    assert table and set(table) <= keys

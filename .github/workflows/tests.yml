@@ -1,4 +1,7 @@
 # Every test, each the way its first line says it runs (tools/run_tests.py), and the skills checker.
+# The tests run on SHARDS runners at once: tools/run_tests.py --shard K/N splits the jobs by the seconds in
+# tools/test_durations.tsv, the same split on every runner. Each runner uploads the seconds it measured; to refresh
+# the table, join the artifacts of a run (one TSV per shard, header path and seconds) into tools/test_durations.tsv.
 # projects/ is left out (see tools/run_tests.py). Actions are pinned by commit.
 name: tests
 
@@ -11,9 +14,27 @@ permissions:
   contents: read
 
 jobs:
+  checker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
+        with:
+          version: "0.8.24"       # the uv of the eval images
+      - name: Skills checker
+        run: uvx --python 3.12 --with pyyaml python .agents/skills/check_skills.py
+
   tests:
+    name: tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false            # one failing shard must not hide the results of the others
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -32,7 +53,12 @@ jobs:
           for d in 'duckdb==1.5.6' 'duckdb'; do
             uvx --python 3.12 --with "$d" python -c "import duckdb; c = duckdb.connect(); c.sql('install spatial; install httpfs; install h3 from community'); print(duckdb.__version__)"
           done
-      - name: Skills checker
-        run: uvx --python 3.12 --with pyyaml python .agents/skills/check_skills.py
       - name: Tests
-        run: python3 tools/run_tests.py --jobs 4
+        run: python3 tools/run_tests.py --jobs 4 --shard ${{ matrix.shard }}/3 --write-durations durations-${{ matrix.shard }}.tsv
+      - name: Durations
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: durations-${{ matrix.shard }}
+          path: durations-${{ matrix.shard }}.tsv
+          if-no-files-found: ignore

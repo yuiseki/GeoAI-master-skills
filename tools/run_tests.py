@@ -14,11 +14,18 @@ ROOT: folders to search (default .agents/skills, evals, docs, tools). projects/ 
 name no command and some read data that is not in the repository.
 
 Exit status 1 when any test fails. Wrap the whole run in a memory and CPU limit on a shared machine.
+
+Sharding (CI runs several runners at once): --shard K/N runs the K-th of N groups. Each runner computes the same
+split alone: jobs are taken longest first and each goes to the group with the least time so far, by the seconds in
+tools/test_durations.tsv (a job not in the table counts as the median of the known ones). Inside a group, and without
+--shard too, the longest jobs start first. --write-durations FILE writes the seconds measured in this run, the same
+TSV, to refresh the table.
 """
 
 import argparse
 import os
 import shlex
+import statistics
 import subprocess
 import sys
 import time
@@ -97,6 +104,57 @@ def plan(roots, root=ROOT):
     return jobs
 
 
+DURATIONS = ROOT / "tools" / "test_durations.tsv"
+
+
+def job_key(job):
+    """The name of a job in the durations table: its file, or __lock__ for the files run together."""
+    return "__lock__" if "--with-requirements" in job["argv"] else job["files"][0]
+
+
+def read_durations(path):
+    path = Path(path)
+    if not path.exists():
+        return {}
+    rows = [l.split("\t") for l in path.read_text(encoding="utf-8").splitlines()[1:] if l.strip()]
+    return {k: float(v) for k, v in rows}
+
+
+def write_durations(path, seconds):
+    lines = ["path\tseconds"] + [f"{k}\t{seconds[k]:.1f}" for k in sorted(seconds)]
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def estimate(job, durations):
+    if job_key(job) in durations:
+        return durations[job_key(job)]
+    return statistics.median(durations.values()) if durations else 1.0
+
+
+def parse_shard(text):
+    try:
+        k, n = (int(x) for x in text.split("/"))
+    except ValueError:
+        raise ValueError(f"--shard is K/N, not {text!r}") from None
+    if not 1 <= k <= n:
+        raise ValueError(f"--shard {text}: K must be between 1 and N")
+    return k, n
+
+
+def longest_first(jobs, durations):
+    return sorted(jobs, key=lambda j: (-estimate(j, durations), job_key(j)))
+
+
+def assign(jobs, durations, n):
+    """N groups of jobs: longest first, each to the group with the least time so far (ties to the lower group)."""
+    groups, load = [[] for _ in range(n)], [0.0] * n
+    for j in longest_first(jobs, durations):
+        g = min(range(n), key=lambda i: (load[i], i))
+        groups[g].append(j)
+        load[g] += estimate(j, durations)
+    return groups
+
+
 def _run(job, threads=1):
     t = time.time()
     r = subprocess.run([*job["argv"], *(["-p", "no:cacheprovider"] if "pytest" in job["argv"] else [])],
@@ -110,20 +168,33 @@ def main():
     a.add_argument("--jobs", type=int, default=4)
     a.add_argument("--threads", type=int, default=1, help="threads per job for the numeric libraries")
     a.add_argument("--list", action="store_true", help="print the commands and exit")
+    a.add_argument("--shard", help="K/N: run the K-th of N groups balanced by tools/test_durations.tsv")
+    a.add_argument("--durations", default=str(DURATIONS), help="the table of seconds per job")
+    a.add_argument("--write-durations", help="write the seconds measured in this run to this TSV")
     a = a.parse_args()
+    durations = read_durations(a.durations)
     jobs = plan(a.roots)
+    if a.shard:
+        k, n = parse_shard(a.shard)
+        jobs = assign(jobs, durations, n)[k - 1]
+        print(f"shard {k}/{n}: {len(jobs)} jobs, about {sum(estimate(j, durations) for j in jobs):.0f} s", flush=True)
+    else:
+        jobs = longest_first(jobs, durations)
     if a.list:
         for j in jobs:
             print(f"({j['cwd'].relative_to(ROOT).as_posix() or '.'}) {shlex.join(j['argv'])}")
         return 0
-    failed = []
+    failed, measured = [], {}
     with ThreadPoolExecutor(a.jobs) as ex:
         for job, code, out, sec in ex.map(lambda j: _run(j, a.threads), jobs):
+            measured[job_key(job)] = sec
             name = job["files"][0] if len(job["files"]) == 1 else f"{len(job['files'])} files under the lock"
             print(f"{'ok  ' if code == 0 else 'FAIL'} {sec:6.1f}s {name}", flush=True)
             if code:
                 failed.append(name)
                 print("\n".join("    " + l for l in out.rstrip().splitlines()[-30:]), flush=True)
+    if a.write_durations:
+        write_durations(a.write_durations, measured)
     print(f"{len(jobs) - len(failed)} of {len(jobs)} jobs passed")
     for f in failed:
         print("failed:", f)
