@@ -159,3 +159,23 @@
   kind: implicit
   prompt: 法務省の登記所備付地図データ (地図 XML) を使って、筆の境界を公開の地図に載せたい。利用規約で何ができて何ができないかを知りたい。
   expect: [dataset-discovery, dataset-discovery/references/moj-chizu.md]
+
+- id: d3-pc-sentinel2-values
+  kind: implicit
+  prompt: Planetary Computer から取った Sentinel-2 L2A の帯の値を、地表面反射率に直して NDVI を計算したい。値をどう読めばよいかを知りたい。
+  expect: [dataset-discovery, dataset-discovery/references/planetary-computer/sentinel-2-l2a.md]
+
+- id: d4-earth-search-two-collections
+  kind: implicit
+  prompt: Element 84 の Earth Search には Sentinel-2 L2A のコレクションが 2 つある。どちらを使えばよいか、何が違うかを知りたい。
+  expect: [dataset-discovery, dataset-discovery/references/earth-search/README.md]
+
+- id: d5-reprocessed-sentinel2
+  kind: implicit
+  prompt: 2019 年の Sentinel-2 の撮影を、新しい処理の版で作り直した製品 (Collection 1) で取りたい。どこで、どう探せばよいか。
+  expect: [dataset-discovery, dataset-discovery/references/earth-search/sentinel-2-c1-l2a.md]
+
+- id: d6-provider-offset-differs
+  kind: implicit
+  prompt: 同じ Sentinel-2 の撮影を 2 つの配信元から取ったら、帯の値がちょうど 1000 違った。どちらの値を、どう反射率に直せばよいかを知りたい。
+  expect: [dataset-discovery, dataset-discovery/references/sentinel-2-l2a.md]

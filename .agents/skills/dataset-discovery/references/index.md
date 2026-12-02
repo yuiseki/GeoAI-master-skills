@@ -19,6 +19,11 @@
 | [planetary-computer/](planetary-computer/README.md) | 目録。衛星画像、標高、土地被覆のラスタ (COG、匿名の SAS 署名が要る) | 全世界 | コレクションごと |
 | [planetary-computer-landsat-c2-l2](planetary-computer/landsat-c2-l2.md) | USGS Landsat Collection 2 Level-2 の地表面反射率と QA の 30 m COG (public domain) | 全世界 | 1982〜、撮影ごと |
 | [planetary-computer-sentinel-1](planetary-computer/sentinel-1.md) | Sentinel-1 の GRD (レーダーの座標の強度と注記) と RTC (UTM 10 m の γ0)。千葉で RTC が地図に対し 2 画素ほどずれていた | 全世界 | 撮影ごと、2026-10-31 確認 |
+| [sentinel-2-l2a](sentinel-2-l2a.md) | Sentinel-2 L2A の原製品の仕様。DN から反射率への換算 (帯ごとの BOA_ADD_OFFSET)、再処理、帯と解像度、SCL のクラス、配信のアセットの補正の状態を判断する規則 | 全世界 | 2015-06〜、2026-12-02 確認 |
+| [planetary-computer-sentinel-2-l2a](planetary-computer/sentinel-2-l2a.md) | Planetary Computer の Sentinel-2 L2A の COG。原製品の DN のまま (04.00 以降はオフセット入り)、STAC とファイルに換算の記述が無い。SCL の overview は定義の外の値を作る | 全世界 | 2015-06〜、2026-12-02 確認 |
+| [earth-search/](earth-search/README.md) | 目録。Element 84 の Earth Search の STAC API (v1、v2 ベータ)。認証なし。Sentinel-2 L2A の 2 つのコレクションの違い | 全世界 | コレクションごと |
+| [earth-search-sentinel-2-l2a](earth-search/sentinel-2-l2a.md) | Earth Search v1 の sentinel-2-l2a。COG の値はオフセットを引いたものと引いていないものが混ざり、STAC の offset とフラグが値と食い違う item がある。0 以下の反射率は 1 に切り詰め | 全世界 | 2015-06〜、2026-12-02 確認 |
+| [earth-search-sentinel-2-c1-l2a](earth-search/sentinel-2-c1-l2a.md) | Earth Search v1 の Collection 1 (処理基準 05.00 以上) の COG。原製品の DN のままで、STAC とファイルの scale と offset が値と合う | 全世界 | 2015-06〜、2026-12-02 確認 |
 | [landsat5-fagus-crenata-sites-jp-2026-10](huggingface/yuiseki/landsat5-fagus-crenata-sites-jp-2026-10.md) | ブナの 102 地点の周り 300 m の Landsat 5 TM の地点 × 撮影の抽出表 (反射率、QA、NDVI、NDMI) | 東北と渡島半島の 102 地点 | 1989〜2008 年の 4〜5 月と 7〜8 月 |
 | [global-nature-watch/](global-nature-watch/README.md) | 目録。草地、植生攪乱、森林損失要因、森林タイプ。API と許諾はレイヤーごと | 全球を中心にレイヤーごと | 年次図、速報、2020 年基準図 |
 | [huggingface/yuiseki/](huggingface/yuiseki/README.md) | 目録。yuiseki の公開一覧のうち地理分析向けに確認した固定版86件。元データのカードとは区別 | 東京周辺、日本、東アジア、韓国、全球など | 個別のデータ時点と commit SHA に固定 |

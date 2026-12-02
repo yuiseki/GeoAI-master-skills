@@ -36,6 +36,23 @@ muend/geoai-skills のリモートセンシングの知識、手法、検証の�
 6. SCL のクラス 2 の割合。上の 4 の範囲で、2019-12-04 (PB 02.12) はクラス 2 が 208,640 画素 (35%)、2024-12-17 (PB 05.11) は 132 画素 (0.02%) だった。クラス 2 の名前は、Earth Engine の表では Dark Area Pixels、SentiWiki では CAST_SHADOWS。処理基準でクラス 2 の定義が変わったのか、太陽高度などの撮影の条件なのかは確かめていない。SCL の 4〜7 だけを残す規則では、2019 年の有効な画素が 6 割に減る。
 7. SAR の平均を dB でとる偏り (合成)。平均 0.1 (−10 dB) のガンマ分布の強度を 200 万画素作り、線形で平均してから dB にした値と、dB にしてから平均した値を比べた。dB の平均は、1 ルックで −2.505 dB (理論値 −10 log10(e) × オイラー定数 = −2.507 dB)、ENL 4.4 で −0.513 dB、ENL 10 で −0.221 dB ずれた。中央値は、標本が奇数なら dB でも線形でも同じ値になり、偶数のときだけ真ん中の 2 つの平均の分だけ違った。
 
+## RS-02 で確かめたこと (2026-12-02)
+
+Sentinel-2 L2A のデータセットのカードを書き、上の未検証事項のいくつかを、公式の資料と別のタイル (54SUE) の実測で確かめた。証拠はカードと、再実行できる調査スクリプト `.agents/skills/dataset-discovery/scripts/s2_radiometry_probe.py` (テストつき、実データの照合は `GEOAI_REALDATA=1` のときだけ) にある。カードは `.agents/skills/dataset-discovery/references/` の `sentinel-2-l2a.md` (原製品の仕様と判断の規則)、`planetary-computer/sentinel-2-l2a.md`、`earth-search/README.md`、`earth-search/sentinel-2-l2a.md`、`earth-search/sentinel-2-c1-l2a.md`。スキルの手順 (反射率の変換、マスク、比較可能性の表) はまだ無く、台帳の状態は変えていない。
+
+| 項目 | 解決したこと | 証拠 | 残る未検証 |
+|---|---|---|---|
+| RS-RAD-01 | 仕様 (SentiWiki S2 Products) では BOA_ADD_OFFSET は帯ごとの定数。値は製品 XML の `General_Info/Product_Image_Characteristics/BOA_ADD_OFFSET_VALUES_LIST` (属性 `band_id`、0 起算で B10 を含む 13 帯)。読んだ製品 (PB 04.00、05.00、05.10、05.11) では全ての帯が −1000、PB 02.12 には一覧が無い | `sentinel-2-l2a.md` の換算の節 | 帯ごとに違う値の製品があるか |
+| RS-RAD-02 | 同じ撮影に原版と再処理版が並ぶことを、54SUE でも確かめた (Earth Search の `_0` と `_1`、Planetary Computer の 04.00 と 05.10)。再処理版は 2021 年の撮影でもオフセットを持つ。同じ原製品でも配信元で `datetime` が違う | `earth-search/sentinel-2-l2a.md`、`planetary-computer/sentinel-2-l2a.md` | 配信元が再処理版をいつ足すか |
+| RS-RAD-03 | 同じ原製品 (`s2:product_uri` が一致) の画素の比較で、Planetary Computer と Earth Search の Collection 1 は同じ DN、Earth Search の `sentinel-2-l2a` は item によってオフセットを引いた値。`raster:bands` の offset と `earthsearch:boa_offset_applied` が値と食い違う item (フラグ false で補正済み) がある。補正済みの item では DN 1000 以下が 1 に切り詰められる。同じ item の JPEG 2000 と COG で状態が違う。Element 84 の公式の文書の規則 (offset が 0 でなければ当てる) と値が食い違う | `earth-search/sentinel-2-l2a.md`、`earth-search/README.md` の資料の種類 | どの期間とタイルの item が補正済みか。`boa_offset_applied` の公式の定義 |
+| RS-RAD-06 | Collection 1 の GeoTIFF はファイルに scale 0.0001 と offset −0.1 を持つ。Planetary Computer と Earth Search の `sentinel-2-l2a` のファイルは持たない。Planetary Computer の PB 02.12 の GeoTIFF は NoData を宣言しない。rasterio の `read()` はファイルの scale と offset を当てない | 3 つのコレクションのカード | odc-stac と stackstac の既定 |
+| RS-SEN-02 | 帯ごとの等価波長、ネイティブの解像度、3 つのコレクションの配信の解像度とアセットの名前 (どれもネイティブの解像度だけを配信) | `sentinel-2-l2a.md` の帯の表 | 無し |
+| RS-SEN-05 | 同じ撮影の PB 04.00 と 05.10 で、水面の B04 の DN の差の中央値 −11、林の B08 の反射率の RMSE 0.033 (54SUE) | `sentinel-2-l2a.md` の再処理の節 | 他のタイルと季節 |
+| RS-QA-01 | クラス 2 は PB 05.11 で名前だけが DARK_FEATURES から CAST_SHADOW に変わり、計算は PB 04.00 から同じ (PSD 15.0 の告知)。同じ撮影の原版 (PB 02.14) と再処理版 (PB 05.00) で、クラス 2 は 19.66% と 6.11%、クラス 5 は 31.54% と 52.47%、クラス 7 は 4.71% と 0.01%。測ったこと 6 の差は、少なくとも一部が処理の版による | `sentinel-2-l2a.md` の SCL の節 | クラス 2 の定義の PB 04.00 での具体の変更 |
+| RS-QA-02 | Planetary Computer の SCL の overview は定義の外の値 (12〜15) を作る (1/6 の読み出しで 915 × 915 画素中 356)。Earth Search の 2 つは定義の中だけだが、原寸からの最近傍の縮小との一致は 88〜90%。どの配信元の overview も、原寸から作った最近傍、平均、最頻のどれとも一致しない | `planetary-computer/sentinel-2-l2a.md`、`earth-search/sentinel-2-c1-l2a.md` | overview の作り方 |
+
+もう 1 つの注意: この作業の環境では、別の GDAL (Anaconda) の環境変数 (`GDAL_DATA`、`PROJ_DATA`、`GDAL_DRIVER_PATH`) が付いたままだと、rasterio が配信元の GeoTIFF の CRS を読めなかった。RS-01 の測ったこと 2〜6 は CRS を使わずに窓を読んでいたので、値は変わらない。
+
 ## 対応状態の言葉
 
 | 状態 | 意味 |
