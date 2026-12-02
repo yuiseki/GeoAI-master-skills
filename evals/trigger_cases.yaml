@@ -179,3 +179,8 @@
   kind: implicit
   prompt: 同じ Sentinel-2 の撮影を 2 つの配信元から取ったら、帯の値がちょうど 1000 違った。どちらの値を、どう反射率に直せばよいかを知りたい。
   expect: [dataset-discovery, dataset-discovery/references/sentinel-2-l2a.md]
+
+- id: d7-landsat-qa-bits
+  kind: implicit
+  prompt: Landsat 5 と Landsat 9 の地表面反射率を雲や影を除いてから使いたい。品質の帯のどのビットを見ればよいか、センサーで違うかを知りたい。
+  expect: [dataset-discovery, dataset-discovery/references/landsat-c2-l2.md]

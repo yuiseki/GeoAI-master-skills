@@ -53,6 +53,21 @@ Sentinel-2 L2A のデータセットのカードを書き、上の未検証事�
 
 もう 1 つの注意: この作業の環境では、別の GDAL (Anaconda) の環境変数 (`GDAL_DATA`、`PROJ_DATA`、`GDAL_DRIVER_PATH`) が付いたままだと、rasterio が配信元の GeoTIFF の CRS を読めなかった。RS-01 の測ったこと 2〜6 は CRS を使わずに窓を読んでいたので、値は変わらない。
 
+## RS-03 で確かめたこと (2026-12-02)
+
+Landsat Collection 2 Level-2 のデータセットのカードを書き、USGS の製品ガイド (LSDS-1618 v4.0、LSDS-1619 v6.0) と Planetary Computer の Landsat 5、7、8、9 の item で確かめた。証拠はカード (`.agents/skills/dataset-discovery/references/` の `landsat-c2-l2.md` と `planetary-computer/landsat-c2-l2.md`) と、調査スクリプト `.agents/skills/dataset-discovery/scripts/landsat_radiometry_probe.py` (テストつき、実データの照合は `GEOAI_REALDATA=1` のときだけ) にある。スキルの手順はまだ無く、台帳の状態は変えていない。
+
+| 項目 | 解決したこと | 証拠 | 残る未検証 |
+|---|---|---|---|
+| RS-RAD-04 | Landsat 8〜9 と地表面温度の換算 (×0.00341802 +149.0 K) を、製品ガイド、FAQ、MTL、STAC で確かめた。有効範囲の食い違いは、7273〜43636 が反射率 0〜1、製品ガイドの Range 1〜65535 と MTL の量子化の範囲が符号化の範囲 (反射率 −0.19997〜1.6022) と読める。Planetary Computer の GeoTIFF は DN のままで換算の値を持たず、STAC と MTL の値は一致した | `landsat-c2-l2.md` の換算と有効範囲の節、`planetary-computer/landsat-c2-l2.md` の照合の節 | Level-2 の頁の 1〜65455 と、地表面温度の上端 (61440 と 65535) の違いの理由 |
+| RS-SEN-01 | TM、ETM+、OLI の帯の番号、波長、解像度と、Planetary Computer のアセットの名前の対応。`lwir11` は TIRS の帯 10。`qa` は ST の不確かさで QA_PIXEL ではない | `landsat-c2-l2.md` の帯の表、`planetary-computer/landsat-c2-l2.md` のアセットの表 | 無し |
+| RS-QA-03 | QA_PIXEL (Landsat 4〜7 と 8〜9)、QA_RADSAT (TM、ETM+、OLI)、SR_CLOUD_QA、SR_QA_AEROSOL のビットを製品ガイドで確かめた。Landsat 4〜7 の水の上の clear のビットの既知の問題 (Known Issues)。clear のビットだけでは雲の影を除けないことを京都の窓で測った (clear 1,569、有効 1,130) | `landsat-c2-l2.md` の QA の節、`planetary-computer/landsat-c2-l2.md` の実測の表 | 大気補正の QA を使ったマスクの効き方 |
+| RS-QA-04 | 窓ごとに、理由ごとの件数 (重なりを含む) と、有効と無効の画素の数 (全画素に一致) を出す調査の道具を作った。fill は DN の 0 と QA の fill のビットが同じ画素に立った | `landsat_radiometry_probe.py` の `window` | 汎用のマスクの手順 (次の実装) |
+| RS-IDX-01 | NDVI で、尺度は消え、オフセットは消えないことを、既知解 (1/3 と 11/17) と実データ (尺度だけの NDVI は全ての窓で DN のままと一致、オフセットで陸の窓の中央値が 0.05〜0.66 上がる) で確かめた。水面ではオフセットを当てた NDVI が −99〜108 に散る | `landsat-c2-l2.md` の換算の節、`planetary-computer/landsat-c2-l2.md` の NDVI の表 | 無し |
+| RS-SEN-03 | センサーで帯の幅が違う (近赤外は TM 0.76〜0.90、OLI 0.85〜0.88) ので、尺度とオフセットが同じでも反射率は比べられない、と書いた | `landsat-c2-l2.md` の帯の節 | 調和の方法 (未決のまま) |
+
+既存の研究 `projects/_bear/beech-masting-satellite-proxy/scripts/landsat.py` は、使う帯の DN が 7273〜43636 の外の画素を除いている。林の地点では影響が小さい (秋田の窓で範囲の外は 0) が、水面の画素は大半が除かれる (琵琶湖の窓)。研究のコードと結果は変えていない。後続の手順では、範囲の外を一律に捨てる規則を既定にしない。
+
 ## 対応状態の言葉
 
 | 状態 | 意味 |

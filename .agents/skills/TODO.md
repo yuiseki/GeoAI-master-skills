@@ -35,11 +35,12 @@
       - [x] `references/ghsl/built-surface.md`: E2020 の日本周辺タイルを実読
     - [x] `references/microsoft-building-footprints.md`: 固定した索引と日本の小さい建物輪郭タイルを実読
     - [x] `references/planetary-computer/README.md`: STAC API、匿名の SAS 署名の 3 つの方法
-      - [x] `references/planetary-computer/landsat-c2-l2.md`: Landsat 5 TM の地表面反射率の尺度と QA のビット
+      - [x] `references/planetary-computer/landsat-c2-l2.md`: Landsat 4〜9 の配信 (DN のまま、アセットの名前、STAC と GeoTIFF と MTL の照合)、QA と NDVI の実測
       - [x] `references/planetary-computer/sentinel-1.md`: GRD のファイル名と注記の置き場所、RTC の位置のずれ
       - [x] `references/planetary-computer/sentinel-2-l2a.md`: 原製品の DN のまま、換算は製品の XML から、SCL の overview の定義の外の値
       - [ ] コレクションごとのファイル (HLS、NASADEM、Copernicus DEM、ESA WorldCover、Impact Observatory の土地被覆)
     - [x] `references/sentinel-2-l2a.md`: Sentinel-2 L2A の原製品の仕様、帯と SCL、補正の状態を判断する規則
+    - [x] `references/landsat-c2-l2.md`: Landsat Collection 2 Level-2 の原製品の仕様、帯、QA のビット、有効範囲の資料の食い違い
     - [x] `references/earth-search/README.md`: Earth Search の STAC API の版 (v1、v2 ベータ) と Sentinel-2 の 2 つのコレクション
       - [x] `references/earth-search/sentinel-2-l2a.md`: COG の補正の状態が item で混ざる、メタデータとの食い違い、0 以下の切り詰め
       - [x] `references/earth-search/sentinel-2-c1-l2a.md`: Collection 1 の COG、原製品の DN と記述が合う

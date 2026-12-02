@@ -17,7 +17,8 @@
 | [microsoft-building-footprints](microsoft-building-footprints.md) | 東京東部・関東2タイルの GeoParquet と原典 GeoJSONL gzip を公開 (5,781,554件) | 東京東部・関東 | 2026-08-13 の索引スナップショット |
 | [jaxa-earth/](jaxa-earth/README.md) | 目録。JAXA Earth API。STAC の root `https://data.earth.jaxa.jp/stac/cog/v1/catalog.json` から 112 件、AI 向けカタログで 119 件の COG (GSMaP 降水、GCOM-C/W の地表面温度・海面水温・土壌水分、AW3D30、日本の土地被覆、Today's Earth - Japan の浸水深など)。登録も API キーも不要、COG に CRS が無い | 全球と日本 | コレクションごと、2000 年からの時系列あり。2026-11-05 確認 |
 | [planetary-computer/](planetary-computer/README.md) | 目録。衛星画像、標高、土地被覆のラスタ (COG、匿名の SAS 署名が要る) | 全世界 | コレクションごと |
-| [planetary-computer-landsat-c2-l2](planetary-computer/landsat-c2-l2.md) | USGS Landsat Collection 2 Level-2 の地表面反射率と QA の 30 m COG (public domain) | 全世界 | 1982〜、撮影ごと |
+| [landsat-c2-l2](landsat-c2-l2.md) | USGS Landsat Collection 2 Level-2 の原製品の仕様。DN からの換算、有効範囲の資料間の違い、TM、ETM+、OLI の帯の対応、QA_PIXEL と QA_RADSAT と大気補正の QA のビット、既知の問題 | 全世界 | 1982〜、2026-12-02 確認 |
+| [planetary-computer-landsat-c2-l2](planetary-computer/landsat-c2-l2.md) | Landsat 4〜9 の Collection 2 Level-2 の 30 m COG (public domain)。GeoTIFF は DN のままで、換算は STAC と MTL にある。Landsat 5、7、8、9 で QA の集計と NDVI の換算の違いを実測 | 全世界 | 1982〜、撮影ごと、2026-12-02 確認 |
 | [planetary-computer-sentinel-1](planetary-computer/sentinel-1.md) | Sentinel-1 の GRD (レーダーの座標の強度と注記) と RTC (UTM 10 m の γ0)。千葉で RTC が地図に対し 2 画素ほどずれていた | 全世界 | 撮影ごと、2026-10-31 確認 |
 | [sentinel-2-l2a](sentinel-2-l2a.md) | Sentinel-2 L2A の原製品の仕様。DN から反射率への換算 (帯ごとの BOA_ADD_OFFSET)、再処理、帯と解像度、SCL のクラス、配信のアセットの補正の状態を判断する規則 | 全世界 | 2015-06〜、2026-12-02 確認 |
 | [planetary-computer-sentinel-2-l2a](planetary-computer/sentinel-2-l2a.md) | Planetary Computer の Sentinel-2 L2A の COG。原製品の DN のまま (04.00 以降はオフセット入り)、STAC とファイルに換算の記述が無い。SCL の overview は定義の外の値を作る | 全世界 | 2015-06〜、2026-12-02 確認 |
