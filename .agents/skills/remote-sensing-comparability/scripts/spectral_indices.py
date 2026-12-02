@@ -28,7 +28,8 @@ a float32 one-band file with NaN NoData and no scale or offset tags (the values 
 again), a quality mask applied in the conversion whose provenance is the one given, and the same quality rules (the
 flags excluded, the QA files and the AOI of the masks) for every band.
 
-Grids: bands on one grid are used without resampling. Each file's pixel size must be its band's native resolution (a
+Grids: the CRS of every file must be projected in metres (degrees, feet, an unknown unit and no CRS stop the run).
+Bands on one grid are used without resampling. Each file's pixel size must be its band's native resolution (a
 20 m band delivered on a 10 m grid is refused: it does not hold 10 m information). With different native
 resolutions the output grid is the coarsest one; a finer band must nest in it exactly (one CRS, an integer factor,
 an offset of whole fine pixels) and is averaged over each coarse pixel (area mean of the reflectance) before the
@@ -43,7 +44,8 @@ Outputs in DIR (which must not hold earlier outputs): spectral_index.tif (float3
 valid_mask.tif (uint8, 1 valid, 0 excluded, no NoData) and spectral_index.json (the provenance). Exit status 0 when
 written with valid pixels, 3 when written with no valid pixel (analysable false), 1 on a refusal (the provenance
 then has status failed and no raster is written). An index of one acquisition is not evidence that indices of two
-acquisitions may be compared.
+acquisitions may be compared. The value summary (median and percentiles) holds every valid index value in memory
+(8 bytes per valid pixel); reading and writing go by strips.
 """
 import argparse
 import datetime
@@ -70,8 +72,8 @@ INDICES = {
              "limits": "not the amount of vegetation, biomass or health; saturates over dense canopies; soil, "
                        "water, snow and the view and sun angles change it; unstable where both bands are dark"},
     "NDWI": {"a": "green", "b": "nir", "definition": "Normalized Difference Water Index of McFeeters (1996), green "
-                                                     "and near infrared; not Gao's (1996) index of the same name, "
-                                                     "which is NDMI here",
+                                                     "and near infrared; not Gao's (1996) NDWI of the same name, "
+                                                     "which uses 0.86 and 1.24 um",
              "measures": "the contrast of green and near-infrared reflectance: high for open water",
              "limits": "not a water map: shadows, dark roofs and wet soil can look like water; turbid or shallow "
                        "water and vegetation in water lower it"},
@@ -83,8 +85,9 @@ INDICES = {
              "measures": "the contrast of short-wave infrared (1.6 um) and near-infrared reflectance",
              "limits": "not a classification of built-up land: bare soil, dry vegetation and water also change it; "
                        "it is the negative of NDMI on the same bands and pixels"},
-    "NDMI": {"a": "nir", "b": "swir1", "definition": "Normalized Difference Moisture Index (Gao 1996; USGS Landsat "
-                                                     "NDMI)",
+    "NDMI": {"a": "nir", "b": "swir1", "definition": "Normalized Difference Moisture Index as USGS defines it for "
+                                                     "Landsat (NIR and SWIR1 near 1.6 um); related to, but not the "
+                                                     "same as, Gao's (1996) NDWI of 0.86 and 1.24 um",
              "measures": "the contrast of near-infrared and short-wave infrared (1.6 um) reflectance, related to the "
                          "water content of the vegetation",
              "limits": "not the water content itself; soil, canopy structure and cover change it"},
@@ -112,6 +115,33 @@ RES_TOL = 1e-9
 
 class IndexSpecError(tr.SpecError):
     pass
+
+
+METRE_NAMES = ("metre", "meter", "m")
+
+
+def metre_crs_errors(crs):
+    """Reasons the CRS of a file is not a projected CRS in metres (empty when it is). Native resolutions are in
+    metres, so a pixel size in degrees, feet or an unknown unit cannot be compared with them."""
+    from rasterio.crs import CRS
+    from rasterio.errors import CRSError
+    if crs is None or not str(crs):
+        return ["the file has no CRS: the unit of its pixel size is unknown"]
+    try:
+        crs = crs if isinstance(crs, CRS) else CRS.from_user_input(crs)
+    except CRSError as e:
+        return [f"the CRS cannot be read ({e}): the unit of its pixel size is unknown"]
+    if not crs.is_projected:
+        kind = "geographic (degrees)" if crs.is_geographic else "not projected"
+        return [f"the CRS {crs.to_string()[:60]} is {kind}: native resolutions in metres need a projected CRS in "
+                "metres; no reprojection is done here"]
+    try:
+        unit, factor = crs.linear_units_factor
+    except CRSError as e:
+        return [f"the linear unit of the CRS is unknown ({e})"]
+    if str(unit).lower() not in METRE_NAMES or abs(factor - 1.0) > 1e-12:
+        return [f"the CRS unit is {unit!r} ({factor} m), not the metre: the pixel size is not in metres"]
+    return []
 
 
 # Definitions
@@ -263,6 +293,7 @@ def load_band(role, entry, base, configuration):
     with rasterio.open(rp) as src:
         grid = tr._grid(src)
         nodata = src.nodata
+        crs_problems = metre_crs_errors(src.crs)
         filed = {"dtype": src.dtypes[0], "count": src.count,
                  "nodata": "NaN" if isinstance(nodata, float) and math.isnan(nodata) else nodata,
                  "scale_offset_tags": [src.scales[0], src.offsets[0]], "rotation": [src.transform.b,
@@ -276,7 +307,7 @@ def load_band(role, entry, base, configuration):
            "preservation_state": prov.get("preservation_state"), "formula": prov.get("formula"),
            "coefficients": prov.get("coefficients"), "conversion_status": prov.get("status"),
            "native_resolution_m": native_resolution(platform, name), "file_resolution_m": abs(grid["transform"][0]),
-           "grid": grid, "file": filed,
+           "grid": grid, "file": filed, "crs_in_metres": not crs_problems,
            "files": {"reflectance": _file(rp), "provenance": _file(pp),
                      "quality_mask_provenance": _file(mpp) if mpp is not None and mpp.is_file() else None},
            "quality_mask_applied": prov.get("quality_mask_applied") is True}
@@ -317,7 +348,9 @@ def load_band(role, entry, base, configuration):
         rec["expected_band"] = {"name": want[0], "number": want[1]}
     except tr.SpecError as e:
         errors += [f"{tag}: {x}" for x in (e.args[0] if isinstance(e.args[0], list) else [str(e)])]
-    if rec["native_resolution_m"] is None:
+    if crs_problems:
+        errors += [f"{tag}: {x}" for x in crs_problems]
+    elif rec["native_resolution_m"] is None:
         errors.append(f"{tag}: the native resolution of {name} on {platform} is not known")
     elif abs(rec["file_resolution_m"] - rec["native_resolution_m"]) > RES_TOL or \
             abs(abs(grid["transform"][4]) - rec["native_resolution_m"]) > RES_TOL:
@@ -540,7 +573,7 @@ def run(spec_path, out_dir):
     if len(recs) < 2:
         raise IndexSpecError(errors)
     errors += check_bands(recs)
-    if all(r["native_resolution_m"] for r in recs.values()):
+    if all(r["native_resolution_m"] and r["crs_in_metres"] for r in recs.values()):
         try:
             grid, plan, coarse = output_grid(recs, spec.get("aggregation"))
         except IndexSpecError as e:

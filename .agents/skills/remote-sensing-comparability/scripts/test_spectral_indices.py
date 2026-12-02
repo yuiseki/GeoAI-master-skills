@@ -43,7 +43,7 @@ def dn(r):
 
 
 def s2_scene(base, name, refl, scl=None, pid=S2_PID, item=S2_ITEM, res=None, shift20=(0.0, 0.0), exclude=None,
-             keep=None, exclude20=None, keep20=None, with_mask=True):
+             keep=None, exclude20=None, keep20=None, with_mask=True, x0=X0, y0=Y0, crs=tq.CRS):
     """Bands of one Sentinel-2 product, converted with quality masks. refl maps a band (B03 ...) to reflectance at
     its resolution (10 m arrays twice the 20 m shape). Returns {band: {reflectance, provenance,
     quality_mask_provenance}}."""
@@ -59,20 +59,22 @@ def s2_scene(base, name, refl, scl=None, pid=S2_PID, item=S2_ITEM, res=None, shi
         groups.setdefault(res[b], []).append(b)
     out = {}
     for r, bands in sorted(groups.items()):
-        x0, y0 = (X0 + shift20[0], Y0 + shift20[1]) if r == 20 else (X0, Y0)
+        bx, by = x0, y0
+        x0, y0 = (bx + shift20[0], by + shift20[1]) if r == 20 else (bx, by)
         sclp = d / f"scl_{int(r)}.tif"
         if not (r == 20 and shift20 != (0.0, 0.0)) and (d / "scl.tif").exists():
             sclp = d / "scl.tif"
         elif not (r == 20 and shift20 != (0.0, 0.0)):
             sclp = d / "scl.tif"
-            tq.tif(sclp, scl, res=20.0)
+            tq.tif(sclp, scl, res=20.0, x0=bx, y0=by, crs=crs)
         else:
-            tq.tif(sclp, scl, res=20.0, x0=x0, y0=y0)
+            tq.tif(sclp, scl, res=20.0, x0=x0, y0=y0, crs=crs)
         dns = {}
         for b in bands:
-            dns[b] = tq.tif(d / f"{b}_dn.tif", dn(refl[b]), dtype="uint16", res=r, x0=x0, y0=y0)
+            dns[b] = tq.tif(d / f"{b}_dn.tif", dn(refl[b]), dtype="uint16", res=r, x0=x0, y0=y0, crs=crs)
         h, w = shapes[bands[0]]
-        g = tq.grid(w, h, r, x0=x0, y0=y0)
+        g = tq.grid(w, h, r, x0=x0, y0=y0, crs=crs)
+        x0, y0 = bx, by
         ex, kp = (exclude20, keep20) if r == 20 and exclude20 is not None else (exclude, keep)
         pol = {} if ex is None else {"policy": tq.policy(ex, kp)}
         mspec = tq.s2_spec(g, product_id=pid, item_id=item, bands=list(bands),
@@ -442,6 +444,28 @@ def test_b8a_as_its_own_configuration(tmp_path):
     code, p, _, _ = run(tmp_path, ispec(s, "NDVI", roles={"nir": "B8A"}), out="o2")
     assert code == 1 and "B8A" in errors(p)
 
+
+
+def _unknown_unit_crs():
+    from rasterio.crs import CRS
+    return CRS.from_wkt(CRS.from_epsg(32654).to_wkt().replace('UNIT["metre",1', 'UNIT["unknown",1'))
+
+
+@pytest.mark.parametrize("crs, word", [("EPSG:4326", "geographic"), ("EPSG:2229", "foot"), (None, "no CRS"),
+                                       ("unknown_unit", "unknown"), ("EPSG:32654", None), ("EPSG:2193", None)])
+def test_only_projected_crs_in_metres_carry_native_resolutions(crs, word):
+    crs = _unknown_unit_crs() if crs == "unknown_unit" else crs
+    errs = si.metre_crs_errors(crs)
+    assert (errs == []) if word is None else (len(errs) == 1 and word in errs[0])
+
+
+@pytest.mark.parametrize("crs, x0, y0, word", [("EPSG:4326", 100.0, 40.0, "geographic"),
+                                               ("EPSG:2229", X0, Y0, "foot")])
+def test_a_grid_in_degrees_or_feet_stops_before_the_native_resolution(tmp_path, crs, x0, y0, word):
+    # the pixel size is 10 (and 20) in the file's unit: equal to the native resolution in number, not in metres
+    s = s2_scene(tmp_path, "s", {"B04": np.full((4, 4), 0.2), "B08": np.full((4, 4), 0.6)}, x0=x0, y0=y0, crs=crs)
+    code, p, idx, _ = run(tmp_path, ispec(s, "NDVI"))
+    assert code == 1 and idx is None and word in errors(p) and "native resolution of" not in errors(p)
 
 # Refusals: provenance, bands, products, masks
 

@@ -88,7 +88,7 @@ def convert(d, band_key, dn_path, spec):
 
 
 def s2_scene(tmp_path, name, scl, red=None, nir=None, key="jan31", state="raw_dn", names=("B04", "B08"), res=10.0,
-             x0=X0, y0=Y0, exclude=None, keep=None, policy_name="test", metadata=True):
+             x0=X0, y0=Y0, crs=tq.CRS, exclude=None, keep=None, policy_name="test", metadata=True):
     """A Sentinel-2 scene: DN files, an SCL on the same grid, the quality mask, and the converted bands."""
     d = tmp_path / name
     d.mkdir()
@@ -97,13 +97,13 @@ def s2_scene(tmp_path, name, scl, red=None, nir=None, key="jan31", state="raw_dn
     red = np.full(scl.shape, 1500) if red is None else np.atleast_2d(np.asarray(red))
     nir = np.full(scl.shape, 3000) if nir is None else np.atleast_2d(np.asarray(nir))
     h, w = scl.shape
-    g = tq.grid(w, h, res, x0=x0, y0=y0)
+    g = tq.grid(w, h, res, x0=x0, y0=y0, crs=crs)
     offset_dn = 1000 if tuple(map(int, info["pb"].split("."))) >= (4, 0) else 0
     if state == "offset_applied_dn":                     # the distributor already added BOA_ADD_OFFSET
         red, nir = red - offset_dn, nir - offset_dn
-    dn = {"red": tq.tif(d / "red_dn.tif", red, dtype="uint16", res=res, x0=x0, y0=y0),
-          "nir": tq.tif(d / "nir_dn.tif", nir, dtype="uint16", res=res, x0=x0, y0=y0)}
-    sclp = tq.tif(d / "scl.tif", scl, res=res, x0=x0, y0=y0)
+    dn = {"red": tq.tif(d / "red_dn.tif", red, dtype="uint16", res=res, x0=x0, y0=y0, crs=crs),
+          "nir": tq.tif(d / "nir_dn.tif", nir, dtype="uint16", res=res, x0=x0, y0=y0, crs=crs)}
+    sclp = tq.tif(d / "scl.tif", scl, res=res, x0=x0, y0=y0, crs=crs)
     pol = {}
     if exclude is not None:
         pol = {"policy": tq.policy(exclude, keep, name=policy_name)}
@@ -640,6 +640,27 @@ def test_the_example_spec_in_assets_is_complete():
     assert all(v.get("rationale") for v in s["tolerances"].values())
     assert all(set(sc["bands"]) == set(s["bands"]) for sc in s["scenes"].values())
 
+
+
+@pytest.mark.parametrize("crs, x0, y0, word", [("EPSG:4326", 100.0, 40.0, "geographic"),
+                                               ("EPSG:2229", X0, Y0, "foot")])
+def test_a_grid_in_degrees_or_feet_fails_the_native_resolution(tmp_path, crs, x0, y0, word):
+    # 10 units per pixel equals B04's native 10 m in number only; the check must not pass it
+    a = s2_scene(tmp_path, "a", CLEAR4, x0=x0, y0=y0, crs=crs)
+    b = s2_scene(tmp_path, "b", CLEAR4, key="feb10", x0=x0, y0=y0, crs=crs)
+    code, rep, _ = compare(tmp_path, cmp_spec(a, b))
+    nr = rep["checks"]["native_resolution"]
+    assert nr["verdict"] == "fail" and word in nr["reason"] and rep["overall"]["verdict"] == "fail"
+
+
+@pytest.mark.parametrize("crs, word", [("EPSG:4326", "geographic"), ("EPSG:2229", "foot"), (None, "no CRS"),
+                                       ("unknown_unit", "unknown"), ("EPSG:32654", None)])
+def test_the_metre_crs_check(crs, word):
+    if crs == "unknown_unit":                         # a projected CRS whose linear unit is not named (factor 1)
+        from rasterio.crs import CRS
+        crs = CRS.from_wkt(CRS.from_epsg(32654).to_wkt().replace('UNIT["metre",1', 'UNIT["unknown",1'))
+    errs = c.metre_crs_errors(crs)
+    assert (errs == []) if word is None else (len(errs) == 1 and word in errs[0])
 
 # Real data (GEOAI_REALDATA=1): fixed items of RS-02 to RS-05
 

@@ -56,7 +56,8 @@ def test_ndwi_of_dea_tools_is_mcfeeters_too():
     green_minus_nir = si.normalized_difference(v["green"], v["nir"], 1e-12)[0]
     nir_minus_swir = si.normalized_difference(v["nir"], v["swir1"], 1e-12)[0]
     assert np.allclose(dea(v, "NDWI"), green_minus_nir, atol=1e-14)
-    assert not np.allclose(dea(v, "NDWI"), nir_minus_swir, atol=1e-3)      # Gao's NDWI is NDMI here
+    # the NIR and SWIR1 (1.6 um) index is NDMI here; Gao's (1996) NDWI uses 0.86 and 1.24 um and is not the same
+    assert not np.allclose(dea(v, "NDWI"), nir_minus_swir, atol=1e-3)
 
 
 def test_the_invalidation_policies_differ_from_dea_tools():

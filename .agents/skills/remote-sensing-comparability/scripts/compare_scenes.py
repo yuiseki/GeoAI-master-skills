@@ -27,10 +27,11 @@ the stored values is not a reason to refuse, equal ones are not a reason to acce
 families are never comparable here: no harmonization; different satellites of one family need evidence), processing
 (processing baseline, Landsat collection, level and surface reflectance algorithm), acquisition_identity (the same
 product, the same acquisition, or different acquisitions, as the purpose needs), grid (CRS, transform, size, pixel
-size, extent), native_resolution, alignment (evidence that the images line up; one grid is not that evidence; the
-script does not measure shifts), acquisition_time, season, sun_angles, view_angles (against the analyst's tolerances;
-there are no built-in windows or thresholds), quality_mask (the flags actually excluded, the QA used, the
-resampling and the AOI, not the policy name), common_valid_pixels and, for equivalence, values_equal.
+size, extent), native_resolution (the CRS must be projected in metres), alignment (evidence that the images line up;
+one grid is not that evidence; the script does not measure shifts), acquisition_time, season, sun_angles,
+view_angles (against the analyst's tolerances; there are no built-in windows or thresholds), quality_mask (the flags
+actually excluded, the QA used, the resampling and the AOI, not the policy name), common_valid_pixels and, for
+equivalence, values_equal.
 
 The common valid-pixel mask uses the final valid pixels after the conversion (finite reflectance in every band of a
 scene), not the quality mask alone. Inside the AOI every pixel is valid in both, valid before only, valid after only
@@ -103,6 +104,33 @@ DIAGNOSTIC = ("common_valid_mask.diagnostic.tif", "common_valid_mask.diagnostic.
 OUTPUT_NAMES = ("manifest_before.json", "manifest_after.json", "comparability.json") + ANALYSIS + DIAGNOSTIC
 STRIP = 512
 ANGLE_TOL = 1e-6
+
+
+METRE_NAMES = ("metre", "meter", "m")
+
+
+def metre_crs_errors(crs):
+    """Reasons the CRS of a file is not a projected CRS in metres (empty when it is). Native resolutions are in
+    metres, so a pixel size in degrees, feet or an unknown unit cannot be compared with them."""
+    from rasterio.crs import CRS
+    from rasterio.errors import CRSError
+    if crs is None or not str(crs):
+        return ["the file has no CRS: the unit of its pixel size is unknown"]
+    try:
+        crs = crs if isinstance(crs, CRS) else CRS.from_user_input(crs)
+    except CRSError as e:
+        return [f"the CRS cannot be read ({e}): the unit of its pixel size is unknown"]
+    if not crs.is_projected:
+        kind = "geographic (degrees)" if crs.is_geographic else "not projected"
+        return [f"the CRS {crs.to_string()[:60]} is {kind}: native resolutions in metres need a projected CRS in "
+                "metres; no reprojection is done here"]
+    try:
+        unit, factor = crs.linear_units_factor
+    except CRSError as e:
+        return [f"the linear unit of the CRS is unknown ({e})"]
+    if str(unit).lower() not in METRE_NAMES or abs(factor - 1.0) > 1e-12:
+        return [f"the CRS unit is {unit!r} ({factor} m), not the metre: the pixel size is not in metres"]
+    return []
 
 
 class CompareError(tr.SpecError):
@@ -325,6 +353,7 @@ def build_manifest(role, scene, base, band_keys):
         mprov = json.loads(_text(mpp)) if mpp else None
         with rasterio.open(rp) as src:
             grid = tr._grid(src)
+            crs_problems = metre_crs_errors(src.crs)
             filed = {"dtype": src.dtypes[0], "count": src.count, "nodata": None if src.nodata is None else
                      ("NaN" if isinstance(src.nodata, float) and math.isnan(src.nodata) else src.nodata),
                      "scale_tags": [src.scales[0], src.offsets[0]]}
@@ -346,7 +375,7 @@ def build_manifest(role, scene, base, band_keys):
             "offset": coef.get("offset"), "formula": prov.get("formula"), "coefficient_source": coef.get("source"),
             "state_evidence": prov.get("state_evidence"),
             "native_resolution_m": native_resolution(platform, prov.get("band_name")),
-            "output_resolution_m": list(res), "grid": grid, "file": filed,
+            "output_resolution_m": list(res), "grid": grid, "file": filed, "crs_unit_problems": crs_problems,
             "files": {"reflectance": _file(rp), "provenance": _file(pp),
                       "quality_mask_provenance": _file(mpp) if mpp else None},
             "recorded": {"output_sha256": (prov.get("output") or {}).get("sha256"), "grid": prov.get("grid"),
@@ -667,6 +696,11 @@ def check_grid(m):
 
 def check_native_resolution(m):
     problems, unknown, resampled, vals = [], [], [], {}
+    units = [f"{r}/{k}: {x}" for r, k, b in _bands(m) for x in b["crs_unit_problems"]]
+    if units:
+        return check("fail", "; ".join(units), ["native resolutions are in metres: the grid must be a projected CRS "
+                                                "in metres before pixel sizes are compared with them"],
+                     {f"{r}/{k}": b["grid"]["crs"] for r, k, b in _bands(m)})
     for key in m["before"]["bands"]:
         a, b = (m[r]["bands"][key] for r in SCENES)
         vals[key] = {r: {"native_m": m[r]["bands"][key]["native_resolution_m"],
