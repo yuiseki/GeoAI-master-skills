@@ -483,3 +483,149 @@ def test_the_example_specs_pass_the_checks():
     for name in ("spec-example-sentinel2.json", "spec-example-landsat.json"):
         errors, _ = t.check_spec(json.loads((here / name).read_text(encoding="utf-8")))
         assert errors == [], (name, errors)
+
+
+# RS-04-fix regressions (2026-12-02): each failed on 74f6504
+
+def test_the_file_s_own_mask_band_removes_pixels_before_converting(tmp_path):
+    src = tmp_path / "in.tif"
+    tif(src, [1500, 2500, 0, 3000])
+    with rasterio.open(src, "r+") as d:
+        d.write_mask(np.array([[255, 0, 0, 255]], dtype=np.uint8))     # pixels 1 and 2 masked inside the file
+    code, v, p, _ = run(tmp_path, None, s2_spec())
+    assert code == 0 and np.isnan(v[0, 1]) and np.isnan(v[0, 2]) and v[0, 3] == pytest.approx(0.2, abs=1e-6)
+    px = p["pixels"]
+    assert px["internal_mask"] == 2 and px["fill"] == 1 and px["more_than_one_reason"] == 1
+    assert px["invalid"] == 2 and px["valid"] == 2 and px["valid"] + px["invalid"] == px["total"]
+
+
+def test_a_nodata_value_is_not_counted_again_as_an_internal_mask(tmp_path):
+    code, _, p, _ = run(tmp_path, [65535, 1500], s2_spec(), nodata=65535)
+    assert code == 0 and p["pixels"]["nodata"] == 1 and p["pixels"]["internal_mask"] == 0
+
+
+@pytest.mark.parametrize("values,dtype,word", [
+    ([1, 2], "uint8", "0 and 1"),
+    ([1.0, float("nan")], "float32", "finite"),
+    ([1.0, float("inf")], "float32", "finite"),
+    ([1, 1], "uint8-2bands", "one band"),
+    ([1, 255], "uint8-nodata", "missing"),
+])
+def test_the_external_mask_must_be_one_band_of_0_and_1(tmp_path, values, dtype, word):
+    m = tmp_path / "mask.tif"
+    if dtype == "uint8-2bands":
+        with rasterio.open(m, "w", driver="GTiff", height=1, width=2, count=2, dtype="uint8", crs="EPSG:32654",
+                           transform=TRANSFORM) as d:
+            d.write(np.ones((2, 1, 2), dtype=np.uint8))
+    elif dtype == "uint8-nodata":
+        tif(m, values, dtype="uint8", nodata=255)
+    else:
+        tif(m, values, dtype=dtype)
+    code, _, p, out = run(tmp_path, [1500, 2500], s2_spec(), mask=m)
+    assert code != 0 and not out.exists() and word in " ".join(p["errors"])
+
+
+def test_an_external_mask_is_recorded_as_applied_but_not_as_a_quality_mask(tmp_path):
+    m = tif(tmp_path / "mask.tif", [1, 0], dtype="uint8")
+    code, _, p, _ = run(tmp_path, [1500, 2500], s2_spec(), mask=m)
+    assert code == 0 and p["quality_mask_applied"] is False
+    assert p["external_mask"]["applied"] is True and p["external_mask"]["sha256"] == hashlib.sha256(m.read_bytes()).hexdigest()
+    assert "not a quality mask" in p["external_mask"]["role"]
+    _, _, p2, _ = run(tmp_path, [1500, 2500], s2_spec(), name="nomask.tif")
+    assert p2["external_mask"] == {"applied": False}
+
+
+def test_the_product_fill_must_be_in_the_spec(tmp_path):
+    code, _, p, out = run(tmp_path, [0, 1500], s2_spec(fill_values=[]))
+    assert code != 0 and not out.exists() and "fill" in " ".join(p["errors"])
+    code, _, p, _ = run(tmp_path, [0, 9000], landsat_spec(fill_values=[]), name="l.tif")
+    assert code != 0 and "fill" in " ".join(p["errors"])
+
+
+def test_a_reflectance_asset_must_not_list_0_as_fill(tmp_path):
+    spec = s2_spec(radiometric_state="reflectance", scale=1.0, offset=0.0, fill_values=[0],
+                   reflectance_units_verified=True)
+    code, _, p, out = run(tmp_path, [0.0, 0.2], spec, dtype="float32")
+    assert code != 0 and not out.exists() and "valid reflectance" in " ".join(p["errors"])
+
+
+def _paths(tmp_path):
+    src = tif(tmp_path / "in.tif", [1500])
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(s2_spec()), encoding="utf-8")
+    return src, spec
+
+
+@pytest.mark.parametrize("target", ["input", "spec", "mask", "metadata", "provenance"])
+def test_the_output_may_not_be_any_other_path(tmp_path, target):
+    src, spec = _paths(tmp_path)
+    mask = tif(tmp_path / "mask.tif", [1], dtype="uint8")
+    meta = s2_xml(tmp_path)
+    paths = {"input": src, "spec": spec, "mask": mask, "metadata": meta, "provenance": tmp_path / "p.json"}
+    before = {k: v.read_bytes() for k, v in paths.items() if v.exists()}
+    code = t.main([str(src), "--spec", str(spec), "--mask", str(mask), "--metadata", str(meta),
+                   "--out", str(paths[target]), "--provenance", str(tmp_path / "p.json")])
+    assert code != 0
+    assert {k: v.read_bytes() for k, v in paths.items() if v.exists() and k in before} == before
+
+
+@pytest.mark.parametrize("target", ["input", "spec"])
+def test_the_provenance_may_not_be_an_input(tmp_path, target):
+    src, spec = _paths(tmp_path)
+    before = {src: src.read_bytes(), spec: spec.read_bytes()}
+    p = {"input": src, "spec": spec}[target]
+    code = t.main([str(src), "--spec", str(spec), "--out", str(tmp_path / "o.tif"), "--provenance", str(p)])
+    assert code != 0 and all(k.read_bytes() == v for k, v in before.items()) and not (tmp_path / "o.tif").exists()
+
+
+@pytest.mark.parametrize("link", ["symlink", "hardlink"])
+def test_a_link_to_the_input_is_the_input(tmp_path, link):
+    src, spec = _paths(tmp_path)
+    before = src.read_bytes()
+    alias = tmp_path / "alias.tif"
+    (os.symlink if link == "symlink" else os.link)(src, alias)
+    code = t.main([str(src), "--spec", str(spec), "--out", str(alias), "--provenance", str(tmp_path / "p.json")])
+    assert code != 0 and src.read_bytes() == before
+    code = t.main([str(alias), "--spec", str(spec), "--out", str(tmp_path / "o.tif"), "--provenance", str(src)])
+    assert code != 0 and src.read_bytes() == before
+
+
+def test_a_failed_provenance_write_leaves_no_output_and_keeps_old_files(tmp_path, monkeypatch):
+    src, spec = _paths(tmp_path)
+    out, prov = tmp_path / "o.tif", tmp_path / "p.json"
+    real = t._write_json
+
+    def boom(path, obj):
+        if Path(path).name.startswith("p.json"):
+            raise OSError("disk full")
+        return real(path, obj)
+
+    monkeypatch.setattr(t, "_write_json", boom)
+    code = t.main([str(src), "--spec", str(spec), "--out", str(out), "--provenance", str(prov)])
+    assert code != 0 and not out.exists() and not list(tmp_path.glob("*.partial*"))
+    # an earlier pair stays as it was
+    monkeypatch.setattr(t, "_write_json", real)
+    assert t.main([str(src), "--spec", str(spec), "--out", str(out), "--provenance", str(prov)]) == 0
+    old = (out.read_bytes(), prov.read_bytes())
+    monkeypatch.setattr(t, "_write_json", boom)
+    assert t.main([str(src), "--spec", str(spec), "--out", str(out), "--provenance", str(prov)]) != 0
+    assert (out.read_bytes(), prov.read_bytes()) == old
+
+
+def test_a_failed_output_rename_restores_the_old_provenance(tmp_path, monkeypatch):
+    src, spec = _paths(tmp_path)
+    out, prov = tmp_path / "o.tif", tmp_path / "p.json"
+    assert t.main([str(src), "--spec", str(spec), "--out", str(out), "--provenance", str(prov)]) == 0
+    old = (out.read_bytes(), prov.read_bytes())
+    real = os.replace
+
+    def boom(a, b):
+        if Path(b) == out:
+            raise OSError("rename failed")
+        return real(a, b)
+
+    monkeypatch.setattr(t.os, "replace", boom)
+    assert t.main([str(src), "--spec", str(spec), "--out", str(out), "--provenance", str(prov)]) != 0
+    assert (out.read_bytes(), prov.read_bytes()) == old
+    assert not list(tmp_path.glob("*.partial*"))
+    assert json.loads((tmp_path / "p.failed.json").read_text())["status"] == "failed"

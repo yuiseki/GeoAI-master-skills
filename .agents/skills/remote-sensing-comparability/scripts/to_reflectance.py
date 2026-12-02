@@ -23,17 +23,26 @@ not decide the state; it checks that the spec is consistent:
 - The file must have a CRS and one band; DN states need an integer type, reflectance a float type; scale or offset
   tags in the file must equal the spec.
 
-Fill values, the file's NoData, non-finite values and pixels where the optional mask (same grid; nonzero = keep) is 0
-are invalid before converting; every pixel is valid or invalid. Valid values are converted in float64 and written as
-float32 with NaN as NoData, on the input's grid (no reprojection or resampling), with no scale or offset tags.
-Negative reflectance and reflectance above 1 are kept and counted, never clipped or dropped. The file is processed in
-strips of rows, so its size is limited by disk, not memory.
+Fill values, the file's NoData, non-finite values, pixels outside the file's own mask band (GDAL per-dataset mask or
+alpha, read with read_masks) and pixels where the optional external mask is 0 are invalid before converting; every
+pixel is valid or invalid. DN specs must list the product's fill 0 in fill_values; reflectance specs must not (0 is a
+valid reflectance). The external mask must be one band of 0 (drop) and 1 (keep) on the input's grid, finite, with no
+missing pixel; it is recorded as applied with its SHA-256, and it is not a quality mask.
+
+Valid values are converted in float64 and written as float32 with NaN as NoData, on the input's grid (no reprojection
+or resampling), with no scale or offset tags. Negative reflectance and reflectance above 1 are kept and counted, never
+clipped or dropped. The file is processed in strips of rows, so its size is limited by disk, not memory.
 
 The provenance JSON records the input and output (SHA-256), the spec, the coefficients and formula, the states and
 their evidence, the conflicts and resolutions, the grid, the pixel accounting, reflectance minimum, maximum and mean
-(null when no pixel is valid), the run time, the library versions, and quality_mask_applied: false. On failure no
-output GeoTIFF is left (the result is written to a temporary file and renamed only at the end), an existing output is
-not touched, and the provenance has status "failed" and the reasons. Exit status 1 on a refused spec.
+(null when no pixel is valid), the run time, the library versions, and quality_mask_applied: false.
+
+The output and the provenance may not be the same file as the input, the spec, the metadata, the mask or each other
+(symlinks and hardlinks included). Both are written to temporary files and renamed, the provenance first, so an
+output never stands without its provenance; if either step fails, the earlier output and provenance stay as they were.
+On failure the provenance has status "failed" and the reasons; when an earlier output and provenance already exist,
+the failure goes to PROV.failed.json beside them instead. Exit status 1 on a refusal, 2 when the provenance path
+overlaps another path (nothing is written).
 
 A converted value is surface reflectance as the product defines it. It does not say that the atmospheric correction
 is good, that clouds are removed, that two images can be compared, or that an index from it is stable.
@@ -184,7 +193,13 @@ def check_spec(spec, metadata=None):
         errors.append(f"scale {spec['scale']} and offset {spec['offset']} must be finite numbers")
     if not isinstance(spec["fill_values"], list) or not all(_finite_number(v) for v in spec["fill_values"]):
         errors.append("fill_values must be a list of numbers")
-    plat = str(spec["platform"]).lower()
+    elif state in ("raw_dn", "offset_applied_dn") and 0 not in spec["fill_values"]:
+        errors.append("fill_values must include 0, the product's fill (NoData) DN for Sentinel-2 L2A and Landsat "
+                      "Collection 2 surface reflectance; a missing fill would be converted as if it were measured")
+    elif state == "reflectance" and 0 in spec["fill_values"]:
+        errors.append("fill_values must not include 0 for a reflectance asset: 0 is a valid reflectance; mark "
+                      "missing pixels with the file's NoData or a mask")
+    plat =str(spec["platform"]).lower()
     if plat in S2_PLATFORMS:
         errors += _check_s2(spec, plat, metadata)
     elif plat.startswith("landsat"):
@@ -304,8 +319,9 @@ def _compare(spec, expected, scale_from, offset_from):
     return errors
 
 
-def invalid_reasons(values, fill_values, nodata, mask=None):
-    """Boolean arrays, one per reason a pixel is invalid (they may overlap)."""
+def invalid_reasons(values, fill_values, nodata, mask=None, internal=None):
+    """Boolean arrays, one per reason a pixel is invalid (they may overlap). internal: the file's own mask band
+    (GDAL per-dataset mask or alpha; 0 = invalid); mask: the external valid-pixel mask (0 = invalid)."""
     v = np.asarray(values)
     reasons = {"fill": np.isin(v, fill_values) if fill_values else np.zeros(v.shape, bool)}
     if nodata is None:
@@ -315,8 +331,54 @@ def invalid_reasons(values, fill_values, nodata, mask=None):
     else:
         reasons["nodata"] = v == nodata
     reasons["nonfinite"] = ~np.isfinite(v) if v.dtype.kind == "f" else np.zeros(v.shape, bool)
+    reasons["internal_mask"] = np.zeros(v.shape, bool) if internal is None else (np.asarray(internal) == 0)
     reasons["external_mask"] = np.zeros(v.shape, bool) if mask is None else (np.asarray(mask) == 0)
     return reasons
+
+
+def _internal_mask_kind(src):
+    """'per_dataset' or 'alpha' when the file carries its own mask band, else None (NoData is counted apart)."""
+    from rasterio.enums import MaskFlags
+    flags = src.mask_flag_enums[0]
+    if MaskFlags.per_dataset in flags:
+        return "per_dataset"
+    if MaskFlags.alpha in flags:
+        return "alpha"
+    return None
+
+
+def check_external_mask(path, grid):
+    """The external mask's errors: one band, finite, only 0 and 1, no missing pixels, the input's grid."""
+    import rasterio
+    from rasterio.enums import MaskFlags
+    from rasterio.windows import Window
+    errors = []
+    with rasterio.open(path) as m:
+        if _grid(m) != grid:
+            errors.append(f"the mask's grid {_grid(m)} is not the input's grid {grid}")
+        if m.count != 1:
+            return errors + [f"the mask has {m.count} bands; give one band of 0 (drop) and 1 (keep)"]
+        if errors:
+            return errors
+        is_float = np.dtype(m.dtypes[0]).kind == "f"
+        has_missing = MaskFlags.all_valid not in m.mask_flag_enums[0]
+        nonfinite = other = missing = 0
+        for row in range(0, m.height, STRIP):
+            w = Window(0, row, m.width, min(STRIP, m.height - row))
+            a = m.read(1, window=w)
+            fin = np.isfinite(a) if is_float else np.ones(a.shape, bool)
+            nonfinite += int((~fin).sum())
+            other += int((fin & (a != 0) & (a != 1)).sum())
+            if has_missing:
+                missing += int((m.read_masks(1, window=w) == 0).sum())
+        if nonfinite:
+            errors.append(f"the mask has {nonfinite} values that are not finite; it must hold only 0 and 1")
+        if other:
+            errors.append(f"the mask has {other} values other than 0 and 1; it must hold only 0 and 1")
+        if missing:
+            errors.append(f"the mask has {missing} missing pixels (its NoData or its own mask band); a mask "
+                          "must say 0 or 1 for every pixel")
+    return errors
 
 
 def convert_array(values, scale, offset, invalid):
@@ -358,7 +420,9 @@ def _grid(src):
 
 
 def convert(inp, spec, out, mask_path=None, metadata=None):
-    """Check and convert; returns the provenance (status ok) or raises SpecError with every reason found."""
+    """Check and convert into a temporary file beside out. Returns (temporary path, provenance with status ok) and
+    leaves the rename to the caller, so that the output and its provenance are committed together; or raises
+    SpecError with every reason found, leaving nothing behind."""
     import rasterio
     from rasterio.windows import Window
     inp, out = Path(inp), Path(out)
@@ -379,16 +443,15 @@ def convert(inp, spec, out, mask_path=None, metadata=None):
                           f"{coef['offset']})")
         grid, in_dtype, nodata = _grid(src), src.dtypes[0], src.nodata
         mask_src = None
+        internal = _internal_mask_kind(src)
         if mask_path:
-            with rasterio.open(mask_path) as m:
-                if _grid(m) != grid:
-                    errors.append(f"the mask's grid {_grid(m)} is not the input's grid {grid}")
+            errors += check_external_mask(mask_path, grid)
         if errors:
             raise SpecError(errors)
         tmp = out.with_name(out.name + ".partial.tif")
         profile = {"driver": "GTiff", "dtype": "float32", "nodata": float("nan"), "count": 1, "crs": src.crs,
                    "transform": src.transform, "width": src.width, "height": src.height, "compress": "deflate"}
-        counts = dict.fromkeys(("fill", "nodata", "nonfinite", "external_mask", "invalid", "valid",
+        counts = dict.fromkeys(("fill", "nodata", "nonfinite", "internal_mask", "external_mask", "invalid", "valid",
                                 "more_than_one_reason", "negative", "zero", "above_one"), 0)
         total, lo, hi, acc = 0, math.inf, -math.inf, 0.0
         try:
@@ -397,7 +460,8 @@ def convert(inp, spec, out, mask_path=None, metadata=None):
                 for row in range(0, src.height, STRIP):
                     w = Window(0, row, src.width, min(STRIP, src.height - row))
                     v = src.read(1, window=w)
-                    r = invalid_reasons(v, spec["fill_values"], nodata, mask_src.read(1, window=w) if mask_src else None)
+                    r = invalid_reasons(v, spec["fill_values"], nodata, mask_src.read(1, window=w) if mask_src else None,
+                                        src.read_masks(1, window=w) if internal else None)
                     n = np.sum([a.astype(np.int64) for a in r.values()], axis=0)
                     bad = n > 0
                     refl = convert_array(v, coef["scale"], coef["offset"], bad)
@@ -424,7 +488,6 @@ def convert(inp, spec, out, mask_path=None, metadata=None):
     if counts["valid"] + counts["invalid"] != total:
         tmp.unlink(missing_ok=True)
         raise SpecError([f"pixel accounting failed: {counts['valid']} + {counts['invalid']} != {total}"])
-    os.replace(tmp, out)
     counts["total"] = total
     stats = ({"min": lo, "max": hi, "mean": acc / counts["valid"]} if counts["valid"] else
              {"min": None, "max": None, "mean": None})
@@ -436,7 +499,7 @@ def convert(inp, spec, out, mask_path=None, metadata=None):
         formula = "reflectance = value (identity; unit and scale verified)"
     else:
         formula = "reflectance = DN * REFLECTANCE_MULT_BAND_n + REFLECTANCE_ADD_BAND_n"
-    return {"status": "ok", "errors": [], "spec_schema_version": spec["schema_version"],
+    return tmp, {"status": "ok", "errors": [], "spec_schema_version": spec["schema_version"],
             "product_id": spec["product_id"], "provider": spec["provider"], "api_version": spec["api_version"],
             "collection": spec["collection"], "item_id": spec["item_id"], "asset_id": spec["asset_id"],
             "platform": spec["platform"], "product_level": spec["product_level"],
@@ -452,9 +515,63 @@ def convert(inp, spec, out, mask_path=None, metadata=None):
             "fill_values": spec["fill_values"], "input_nodata": None if nodata is None or (isinstance(nodata, float)
                                                                                          and math.isnan(nodata)) else nodata,
             "input": {"path": str(inp), "sha256": _sha256(inp), "dtype": in_dtype},
-            "output": {"path": str(out), "sha256": _sha256(out), "dtype": "float32", "nodata": "NaN"},
-            "external_mask": None if not mask_path else {"path": str(mask_path), "sha256": _sha256(mask_path)},
+            "output": {"path": str(out), "sha256": _sha256(tmp), "dtype": "float32", "nodata": "NaN"},
+            "internal_mask": internal,
+            "external_mask": {"applied": False} if not mask_path else {
+                "applied": True, "path": str(mask_path), "sha256": _sha256(mask_path),
+                "role": "user-supplied valid-pixel mask (0 drop, 1 keep); not a quality mask"},
             "grid": grid, "pixels": counts, "reflectance": stats, "quality_mask_applied": False}
+
+
+def _same(a, b):
+    """True when a and b name the same file: the same inode when both exist (symlinks, hardlinks), else the same
+    resolved path."""
+    a, b = Path(a), Path(b)
+    try:
+        if a.exists() and b.exists():
+            return os.path.samefile(a, b)
+    except OSError:
+        pass
+    return a.resolve() == b.resolve()
+
+
+def _write_json(path, obj):
+    Path(path).write_text(json.dumps(obj, ensure_ascii=False, indent=1, allow_nan=False, default=str),
+                          encoding="utf-8")
+
+
+def _put_json(path, obj):
+    """Write obj to path through a temporary file and a rename, so that path is never half written."""
+    path = Path(path)
+    tmp = path.with_name(path.name + ".partial")
+    try:
+        _write_json(tmp, obj)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _commit(out_tmp, out, prov, record):
+    """Put the provenance in place, then the output. If either step fails, the earlier pair at out and prov is left
+    as it was (the old provenance is put back) and no temporary file remains."""
+    prov_tmp = prov.with_name(prov.name + ".partial")
+    old = prov.read_bytes() if prov.exists() else None
+    placed = False
+    try:
+        _write_json(prov_tmp, record)
+        os.replace(prov_tmp, prov)
+        placed = True
+        os.replace(out_tmp, out)
+    except BaseException:
+        out_tmp.unlink(missing_ok=True)
+        prov_tmp.unlink(missing_ok=True)
+        if placed:
+            if old is None:
+                prov.unlink(missing_ok=True)
+            else:
+                prov_tmp.write_bytes(old)
+                os.replace(prov_tmp, prov)
+        raise
 
 
 def main(argv=None):
@@ -464,30 +581,42 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--provenance", required=True)
     ap.add_argument("--metadata", help="MTD_MSIL2A.xml (Sentinel-2) or MTL.json (Landsat) of the product")
-    ap.add_argument("--mask", help="a valid-pixel mask on the same grid (nonzero = keep)")
+    ap.add_argument("--mask", help="a valid-pixel mask on the same grid, one band of 0 (drop) and 1 (keep)")
     a = ap.parse_args(argv)
-    inp, out, prov = (Path(x).resolve() for x in (a.input, a.out, a.provenance))
-    if prov in (inp, out):
-        print("the provenance path must differ from the input and the output", file=sys.stderr)
+    inp, out, prov = (Path(os.path.abspath(x)) for x in (a.input, a.out, a.provenance))
+    out_tmp = out.with_name(out.name + ".partial.tif")
+    sources = {"input": inp, "spec": a.spec, "metadata": a.metadata, "mask": a.mask}
+    sources = {k: Path(os.path.abspath(v)) for k, v in sources.items() if v}
+    clash = [k for k, v in {**sources, "output": out, "temporary output": out_tmp}.items() if _same(prov, v)]
+    if clash or _same(prov.with_name(prov.name + ".partial"), out):
+        print(f"the provenance path must differ from the {', '.join(clash) or 'output'} (links included); nothing "
+              "was written", file=sys.stderr)
         return 2
     run_at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     spec = None
     try:
-        if out == inp or (a.mask and out == Path(a.mask).resolve()):
-            raise SpecError(["the output path is an input path"])
+        clash = [k for k, v in sources.items() if _same(out, v) or _same(out_tmp, v)]
+        if clash:
+            raise SpecError([f"the output path is the {k} (links included)" for k in clash])
         spec = json.loads(Path(a.spec).read_text(encoding="utf-8"))
         meta = Path(a.metadata).read_bytes() if a.metadata else None
-        record = convert(inp, spec, out, a.mask, meta)
+        out_tmp, record = convert(inp, spec, out, a.mask, meta)
         record.update({"run_at": run_at, "versions": _versions(), "spec": _jsonable(spec)})
-        prov.write_text(json.dumps(record, ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8")
+        _commit(out_tmp, out, prov, record)
         print(json.dumps({k: record[k] for k in ("status", "pixels", "reflectance")}, allow_nan=False))
         return 0
-    except (SpecError, OSError, ValueError, KeyError) as e:
+    except Exception as e:
+        if not any(_same(out_tmp, v) for v in sources.values()):
+            out_tmp.unlink(missing_ok=True)
         reasons = e.args[0] if isinstance(e, SpecError) and isinstance(e.args[0], list) else [f"{type(e).__name__}: {e}"]
+        # a pair that is already there stays a pair: the failure goes beside it, not over its provenance
+        target = prov.with_name(prov.stem + ".failed.json") if out.exists() and prov.exists() else prov
         record = {"status": "failed", "errors": reasons, "run_at": run_at, "versions": _versions(),
                   "input": {"path": str(inp)}, "output": None, "spec": _jsonable(spec), "quality_mask_applied": False}
-        prov.write_text(json.dumps(record, ensure_ascii=False, indent=1, allow_nan=False, default=str),
-                        encoding="utf-8")
+        try:
+            _put_json(target, record)
+        except Exception as w:
+            print(f"could not write the failure record to {target}: {type(w).__name__}: {w}", file=sys.stderr)
         print("refused:\n- " + "\n- ".join(reasons), file=sys.stderr)
         return 1
 

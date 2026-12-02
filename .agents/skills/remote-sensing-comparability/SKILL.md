@@ -28,7 +28,7 @@ description: 光学衛星画像 (Sentinel-2 L2A、Landsat 4〜9 Collection 2 Lev
 3. 保存値の単位と補正の状態を決める ([reflectance](references/reflectance.md))。製品のメタデータ (Sentinel-2 の MTD_MSIL2A.xml、Landsat の MTL) の係数、配信元のカードの実測、同じ原製品の状態の分かっているアセットとの画素の比較を突き合わせる。決まらなければ `unknown`、証拠が食い違えば `conflict` と書き、変換しない。
 4. 値が失われていないかを決める。切り詰めの知られたアセット (配信元のカードに書いてある) は `clipped` で、変換しない。原製品の値を保つ別のアセットを使う。分からなければ `unknown` で、変換しない。
 5. 変換仕様 (JSON) を書く。係数とその出どころ、状態の証拠、メタデータの食い違いと、それをどう解決したか ([assets/spec-example-sentinel2.json](assets/spec-example-sentinel2.json)、[assets/spec-example-landsat.json](assets/spec-example-landsat.json))。解決していない食い違いを残したまま書かない。
-6. `scripts/to_reflectance.py` で変換する。仕様の整合 (係数が量子化の値とオフセット、MTL の係数から導けるか、帯の番号、処理基準、ファイルの型とタグ、格子) を確かめ、fill、NoData、有限でない値、外部のマスクの外を除いてから変換する。
+6. `scripts/to_reflectance.py` で変換する。仕様の整合 (係数が量子化の値とオフセット、MTL の係数から導けるか、帯の番号、処理基準、ファイルの型とタグ、格子) を確かめ、fill、NoData、有限でない値、GeoTIFF の中のマスクの帯の外、外部のマスクの外を除いてから変換する。DN の仕様の `fill_values` には製品の fill の 0 が要り、反射率の仕様には 0 を書かない (0 は有効な反射率)。外部のマスクは 1 つの帯で 0 と 1 だけ、欠けが無く、同じ格子のもの。
 
    ```sh
    uvx --with numpy --with rasterio python scripts/to_reflectance.py tmp/B04.tif --spec tmp/spec.json \
@@ -36,15 +36,15 @@ description: 光学衛星画像 (Sentinel-2 L2A、Landsat 4〜9 Collection 2 Lev
    ```
 
 7. 来歴の JSON の画素の会計を読む。全画素 = 有効 + 無効。理由ごとの数は重なりを含む。負の反射率、0、1 を超える反射率の数。負の値と 1 を超える値は捨てず、問いに合わせて扱いを決める。
-8. 来歴を成果物の隣に残す。`quality_mask_applied` は false。雲と影のマスク、画像どうしの比べは、この変換の後の別の段で、まだこのスキルに無い。
+8. 来歴を成果物の隣に残す。`quality_mask_applied` は false。外部のマスクを当てたかと、その SHA-256 は `external_mask` に別に書く (品質マスクではない)。雲と影のマスク、画像どうしの比べは、この変換の後の別の段で、まだこのスキルに無い。
 
 ## スクリプト
 
 | スクリプト | 入力 | 出力 |
 |---|---|---|
-| `to_reflectance.py` | 1 つの帯の GeoTIFF、変換仕様の JSON、任意で製品のメタデータと有効画素のマスク (同じ格子) | 反射率の GeoTIFF (float32、NoData は NaN、入力と同じ格子、尺度とオフセットのタグなし) と来歴の JSON |
+| `to_reflectance.py` | 1 つの帯の GeoTIFF、変換仕様の JSON、任意で製品のメタデータと有効画素のマスク (同じ格子、0 と 1) | 反射率の GeoTIFF (float32、NoData は NaN、入力と同じ格子、尺度とオフセットのタグなし) と来歴の JSON |
 
-失敗したときは、反射率の GeoTIFF を残さず (一時ファイルに書いて、終わりに名前を変える)、来歴の JSON に status failed と理由を書く。既にある出力は変えない。
+出力と来歴のパスは、入力、仕様、メタデータ、マスクと同じファイル (リンクを含む) であってはならない。出力と来歴は一時ファイルに書き、来歴、出力の順に名前を変えるので、来歴の無い出力は残らない。失敗したときは前の出力と来歴の組を変えず、来歴に status failed と理由を書く (組が既にあれば隣の `*.failed.json` に書く)。
 
 テストは次のとおり (scripts の中で流す)。
 
