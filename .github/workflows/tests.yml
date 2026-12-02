@@ -1,7 +1,9 @@
 # Every test, each the way its first line says it runs (tools/run_tests.py), and the skills checker.
-# The tests run on SHARDS runners at once: tools/run_tests.py --shard K/N splits the jobs by the seconds in
-# tools/test_durations.tsv, the same split on every runner. Each runner uploads the seconds it measured; to refresh
-# the table, join the artifacts of a run (one TSV per shard, header path and seconds) into tools/test_durations.tsv.
+# The tests run on 8 runners at once: tools/run_tests.py --shard K/N splits the jobs by the seconds in
+# tools/test_durations.tsv, the same split on every runner. Jobs that need the same setup (the Japanese font, DuckDB
+# extensions) share shards, and a shard installs only what --needs prints; long test files run per test function.
+# Each runner uploads the seconds it measured; to refresh the table, join the artifacts of a run (one TSV per shard,
+# header path and seconds) into tools/test_durations.tsv.
 # projects/ is left out (see tools/run_tests.py). Actions are pinned by commit.
 name: tests
 
@@ -24,17 +26,18 @@ jobs:
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
         with:
           version: "0.8.24"       # the uv of the eval images
+          save-cache: false
       - name: Skills checker
         run: uvx --python 3.12 --with pyyaml python .agents/skills/check_skills.py
 
   tests:
-    name: tests (${{ matrix.shard }}/3)
+    name: tests (${{ matrix.shard }}/8)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false            # one failing shard must not hide the results of the others
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -43,18 +46,25 @@ jobs:
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
         with:
           version: "0.8.24"       # the uv of the eval images
+          # every shard restores the cache; one saves it (saving took 11-26 s at the end of each job)
+          save-cache: ${{ matrix.shard == 1 }}
+      - name: Setup this shard needs
+        id: needs
+        run: echo "needs=$(python3 tools/run_tests.py --shard ${{ matrix.shard }}/8 --needs)" >> "$GITHUB_OUTPUT"
       # What the tests expect on the machine and do not install themselves: a Japanese font for the figures
       # (analysis-visualize/scripts/cjk_font.py) and DuckDB extensions that the tests only load. The extensions are
       # per DuckDB version: the lock's 1.5.6 and the newest one that `--with duckdb` resolves to.
       - name: Japanese font
+        if: contains(steps.needs.outputs.needs, 'font')
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - name: DuckDB extensions
+        if: contains(steps.needs.outputs.needs, 'duckdb')
         run: |
           for d in 'duckdb==1.5.6' 'duckdb'; do
             uvx --python 3.12 --with "$d" python -c "import duckdb; c = duckdb.connect(); c.sql('install spatial; install httpfs; install h3 from community'); print(duckdb.__version__)"
           done
       - name: Tests
-        run: python3 tools/run_tests.py --jobs 4 --shard ${{ matrix.shard }}/3 --write-durations durations-${{ matrix.shard }}.tsv
+        run: python3 tools/run_tests.py --jobs 4 --shard ${{ matrix.shard }}/8 --write-durations durations-${{ matrix.shard }}.tsv
       - name: Durations
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

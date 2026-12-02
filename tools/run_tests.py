@@ -17,13 +17,16 @@ Exit status 1 when any test fails. Wrap the whole run in a memory and CPU limit 
 
 Sharding (CI runs several runners at once): --shard K/N runs the K-th of N groups. Each runner computes the same
 split alone: jobs are taken longest first and each goes to the group with the least time so far, by the seconds in
-tools/test_durations.tsv (a job not in the table counts as the median of the known ones). Inside a group, and without
---shard too, the longest jobs start first. --write-durations FILE writes the seconds measured in this run, the same
-TSV, to refresh the table.
+tools/test_durations.tsv (a job not in the table counts as the median of the known ones). Jobs with the same needs
+on the machine (the Japanese font, DuckDB extensions installed beforehand; read from the .py files beside each test)
+share shards, so a shard runs only the setup it needs (--needs prints it). A test file expected to take longer than
+--split-above seconds runs as one job per test function. Inside a shard, and without --shard too, the longest jobs
+start first. --write-durations FILE writes the seconds measured in this run, the same TSV, to refresh the table.
 """
 
 import argparse
 import os
+import re
 import shlex
 import statistics
 import subprocess
@@ -126,6 +129,8 @@ def write_durations(path, seconds):
 
 
 def estimate(job, durations):
+    if "estimate" in job and job_key(job) not in durations:
+        return job["estimate"]
     if job_key(job) in durations:
         return durations[job_key(job)]
     return statistics.median(durations.values()) if durations else 1.0
@@ -155,6 +160,74 @@ def assign(jobs, durations, n):
     return groups
 
 
+NEEDS = {
+    # what the workflow installs before the tests, and how a test's folder shows it uses it
+    "font": re.compile(r"cjk_font|noto sans cjk|notosanscjk|fonts-noto", re.I),
+    "duckdb": re.compile(r"(install|load)[ _('\"]+(spatial|h3|httpfs)|install_extension|load_extension|from community", re.I),
+}
+
+
+def needs(job, root=ROOT):
+    """The machine setup a job needs: what the .py files in the folders of its test files use."""
+    found = set()
+    for d in {(Path(root) / f.split("::")[0]).parent for f in job["files"]}:
+        text = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in sorted(d.glob("*.py")))
+        found |= {n for n, rx in NEEDS.items() if rx.search(text)}
+    return frozenset(found)
+
+
+def assign_by_needs(jobs, durations, n, need=needs):
+    """N shards as dicts (needs, jobs). Jobs with the same needs share shards, and each group of needs gets shards in
+    proportion to its time (at least one). With fewer shards than groups, all jobs share the shards and each shard
+    needs the union of its jobs' needs."""
+    groups = {}
+    for j in jobs:
+        groups.setdefault(need(j), []).append(j)
+    if n < len(groups):
+        return [{"needs": frozenset().union(*map(need, g)) if g else frozenset(), "jobs": g}
+                for g in assign(jobs, durations, n)]
+    order = sorted(groups, key=lambda k: sorted(k))
+    time = {k: sum(estimate(j, durations) for j in groups[k]) for k in order}
+    count = {k: 1 for k in order}
+    for _ in range(n - len(order)):
+        k = max(order, key=lambda k: (time[k] / count[k], -order.index(k)))
+        count[k] += 1
+    out = []
+    for k in order:
+        out += [{"needs": k, "jobs": g} for g in assign(groups[k], durations, count[k])]
+    return out
+
+
+TEST_FUNC = re.compile(r"^def (test_\w+)\(", re.M)
+
+
+def piece_estimate(key, file_key, pieces, durations):
+    return durations[key] if key in durations else estimate({"argv": [], "files": [file_key]}, durations) / pieces
+
+
+def expand(jobs, durations, above=90.0, root=ROOT):
+    """Jobs of one test file longer than `above` seconds, split into one job per top-level test function (pytest
+    node IDs). A file with classes, with one function, or whose command does not end with the file is kept whole."""
+    out = []
+    for j in jobs:
+        rel = j["files"][0]
+        path = Path(root) / rel
+        if (len(j["files"]) != 1 or "pytest" not in j["argv"] or estimate(j, durations) <= above
+                or j["argv"][-1] not in (rel, path.name)):
+            out.append(j)
+            continue
+        text = path.read_text(encoding="utf-8")
+        names = TEST_FUNC.findall(text)
+        if re.search(r"^class ", text, re.M) or len(names) < 2:
+            out.append(j)
+            continue
+        for name in names:
+            key = f"{rel}::{name}"
+            out.append({**j, "argv": [*j["argv"][:-1], f"{j['argv'][-1]}::{name}"], "files": [key],
+                        "estimate": piece_estimate(key, rel, len(names), durations)})
+    return out
+
+
 def _run(job, threads=1):
     t = time.time()
     r = subprocess.run([*job["argv"], *(["-p", "no:cacheprovider"] if "pytest" in job["argv"] else [])],
@@ -171,13 +244,21 @@ def main():
     a.add_argument("--shard", help="K/N: run the K-th of N groups balanced by tools/test_durations.tsv")
     a.add_argument("--durations", default=str(DURATIONS), help="the table of seconds per job")
     a.add_argument("--write-durations", help="write the seconds measured in this run to this TSV")
+    a.add_argument("--split-above", type=float, default=90.0,
+                   help="split a test file expected to take longer (seconds) into one job per test function")
+    a.add_argument("--needs", action="store_true", help="with --shard: print the setup the shard needs and exit")
     a = a.parse_args()
     durations = read_durations(a.durations)
-    jobs = plan(a.roots)
+    jobs = expand(plan(a.roots), durations, a.split_above)
     if a.shard:
         k, n = parse_shard(a.shard)
-        jobs = assign(jobs, durations, n)[k - 1]
-        print(f"shard {k}/{n}: {len(jobs)} jobs, about {sum(estimate(j, durations) for j in jobs):.0f} s", flush=True)
+        shard = assign_by_needs(jobs, durations, n)[k - 1]
+        if a.needs:
+            print(" ".join(sorted(shard["needs"])))
+            return 0
+        jobs = longest_first(shard["jobs"], durations)
+        print(f"shard {k}/{n} (needs: {' '.join(sorted(shard['needs'])) or 'nothing'}): {len(jobs)} jobs, "
+              f"about {sum(estimate(j, durations) for j in jobs):.0f} s", flush=True)
     else:
         jobs = longest_first(jobs, durations)
     if a.list:

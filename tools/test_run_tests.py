@@ -175,6 +175,76 @@ def test_durations_are_read_and_written_as_tsv(tmp_path):
 def test_the_committed_durations_name_jobs_that_exist():
     # a stale table only costs balance, but a renamed test would silently fall back to the median
     from run_tests import job_key, read_durations
+    from run_tests import expand
     table = read_durations(ROOT / "tools" / "test_durations.tsv")
-    keys = {job_key(j) for j in plan([])}
+    jobs = plan([])
+    keys = {job_key(j) for j in jobs} | {job_key(j) for j in expand(jobs, {}, above=0)}
     assert table and set(table) <= keys
+
+
+# What a job needs on the machine beyond uv: the Japanese font, DuckDB extensions installed beforehand. Shards are
+# grouped by these needs so that a shard runs only the setup its jobs need.
+
+def test_needs_are_read_from_the_python_files_beside_the_test(tmp_path):
+    from run_tests import needs
+    write(tmp_path / "a" / "test_a.py", '"""uvx --with pytest pytest test_a.py"""\n')
+    write(tmp_path / "a" / "map.py", "from cjk_font import use_cjk_font\n")
+    write(tmp_path / "b" / "test_b.py", '"""uvx --with pytest pytest test_b.py"""\n')
+    write(tmp_path / "b" / "q.py", 'con.sql("LOAD spatial")\n')
+    write(tmp_path / "c" / "test_c.py", '"""uvx --with pytest pytest test_c.py"""\n')
+    jobs = {j["files"][0]: j for j in plan(["a", "b", "c"], tmp_path)}
+    assert needs(jobs["a/test_a.py"], tmp_path) == frozenset({"font"})
+    assert needs(jobs["b/test_b.py"], tmp_path) == frozenset({"duckdb"})
+    assert needs(jobs["c/test_c.py"], tmp_path) == frozenset()
+
+
+def test_shards_are_grouped_by_needs_in_proportion_to_their_time():
+    from run_tests import assign_by_needs
+    jobs = _jobs("f1.py", "d1.py", "d2.py", "p1.py", "p2.py", "p3.py", "p4.py")
+    d = {"f1.py": 10.0, "d1.py": 10.0, "d2.py": 10.0, "p1.py": 10.0, "p2.py": 10.0, "p3.py": 10.0, "p4.py": 10.0}
+    need = {"f1.py": frozenset({"font"}), "d1.py": frozenset({"duckdb"}), "d2.py": frozenset({"duckdb"})}
+    shards = assign_by_needs(jobs, d, 4, lambda j: need.get(j["files"][0], frozenset()))
+    assert len(shards) == 4
+    got = sorted((sorted(s["needs"]), sorted(j["files"][0] for j in s["jobs"])) for s in shards)
+    # 10 s of font, 20 s of duckdb, 40 s of nothing: one shard each for font and duckdb, two for the rest
+    assert got == [([], ["p1.py", "p3.py"]), ([], ["p2.py", "p4.py"]), (["duckdb"], ["d1.py", "d2.py"]),
+                   (["font"], ["f1.py"])]
+
+
+def test_with_fewer_shards_than_need_groups_a_shard_takes_the_union_of_needs():
+    from run_tests import assign_by_needs
+    jobs = _jobs("f1.py", "d1.py", "p1.py")
+    need = {"f1.py": frozenset({"font"}), "d1.py": frozenset({"duckdb"})}
+    shards = assign_by_needs(jobs, {}, 2, lambda j: need.get(j["files"][0], frozenset()))
+    assert sorted(j["files"][0] for s in shards for j in s["jobs"]) == ["d1.py", "f1.py", "p1.py"]
+    for s in shards:
+        assert all(need.get(j["files"][0], frozenset()) <= s["needs"] for j in s["jobs"])
+
+
+# Long test files are split into one job per test function, so that one file does not set the floor of the run.
+
+def test_a_long_file_becomes_one_job_per_test_function(tmp_path):
+    from run_tests import expand, job_key
+    write(tmp_path / "s" / "test_slow.py", '"""uvx --with pytest pytest test_slow.py"""\n\n'
+          "def test_a():\n    pass\n\n\ndef test_b():\n    pass\n\n\ndef helper():\n    pass\n")
+    (job,) = plan(["s"], tmp_path)
+    pieces = expand([job], {"s/test_slow.py": 100.0}, above=50, root=tmp_path)
+    assert [job_key(p) for p in pieces] == ["s/test_slow.py::test_a", "s/test_slow.py::test_b"]
+    assert pieces[0]["argv"][-1] == "test_slow.py::test_a" and pieces[0]["cwd"] == job["cwd"]
+    assert expand([job], {"s/test_slow.py": 10.0}, above=50, root=tmp_path) == [job]
+
+
+def test_a_file_with_classes_or_one_function_is_not_split(tmp_path):
+    from run_tests import expand
+    write(tmp_path / "s" / "test_cls.py", '"""uvx --with pytest pytest test_cls.py"""\n\n'
+          "class TestX:\n    def test_a(self):\n        pass\n\n\ndef test_b():\n    pass\n")
+    write(tmp_path / "s" / "test_one.py", '"""uvx --with pytest pytest test_one.py"""\n\ndef test_a():\n    pass\n')
+    jobs = plan(["s"], tmp_path)
+    d = {j["files"][0]: 100.0 for j in jobs}
+    assert expand(jobs, d, above=50, root=tmp_path) == jobs
+
+
+def test_a_piece_without_a_record_shares_its_file_s_time():
+    from run_tests import piece_estimate
+    assert piece_estimate("f.py::test_a", "f.py", 3, {"f.py": 90.0}) == 30.0
+    assert piece_estimate("f.py::test_a", "f.py", 3, {"f.py": 90.0, "f.py::test_a": 70.0}) == 70.0
