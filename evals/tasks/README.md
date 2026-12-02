@@ -12,6 +12,7 @@
 | `medium/` | 中難易度課題 1〜3 |
 | `hard/` | 高難易度の正式課題 30〜44 |
 | `world-visualize/` | 世界規模の可視化候補 W1〜W7。`status: candidate` は正式課題化を意味しない |
+| `remote-sensing/` | リモートセンシングの開発用の課題 50〜56 (`status: development`)。光学画像の換算、マスク、変化、面積の推定の失敗を、後続のスキルの改善で測る。調査で値を測った撮影を使うので、独立のホールドアウトではない |
 
 ## frontmatter
 

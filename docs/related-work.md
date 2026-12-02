@@ -176,3 +176,10 @@ GeoAI-master-skills の外にある、地理空間のスキル集とライブラ
 - 参考になりうる点: 手法や用語の出典を探す (スキルの references を書くとき)。EFFIS の焼失域と Sentinel-2 の指標の実装 (`servers/effis/`) は、同じ問いを解く手本として読める。
 - 気をつける点: 索引は運営側が更新するので、同じ問いでも結果が変わる。評価の実行の中で使うと、再現できなくなる。
 - 取り込んだ (2026-11-23、コードは写していない): `POST /retrieve` を MCP なしで呼ぶ `tools/eve_retrieve.py`。references を書くときの出典探しの道具で、評価の実行や分析の手順には使わない。同じ結果が後で返らなくても、いつ、どう探したかが残るように、検索の日時、元の問い、書き換え後の問い、コレクション、設定を 1 件 1 行で記録する。Wiley のコレクションは文書の形が違い (書誌は `metadata.additionalMetadata`、DOI の欄が無い)、DOI を ID やリンクから補わない。見つけた文書は手がかりで、引用の前に本体を読む。
+
+## muend/geoai-skills (リモートセンシングの部分を調べた。取り込みは次の実装で)
+
+- 場所: <https://github.com/muend/geoai-skills> (2026-12-02 に `b3a642db8ea0a8580ba87af8ce3d3a6c88d3c0f9` (2026-11-23) を読んだ。`skills/` の remote-sensing-analysis、change-detection、geo-deep-learning の SKILL.md と references、`evals/cases/` の同じ名前の `evals.json`。補助として google-earth-engine、geo-data-engineering、ml-experiment-standards、point-cloud-lidar、terrain-hydrology の SKILL.md)。
+- ライセンス: MIT (Copyright (c) 2026 Muhammed Enes Duran)。文章もコードも写していない。
+- 中身: 地理空間の AI の 18 のスキルと、発火の測定、ホールドアウトの分割。画像のスキルは手順を SKILL.md に書き、references は公式の資料の一覧だけ。
+- 調べた結果: 項目ごとの対応、測ったこと、新しいスキルの責務の設計は [remote-sensing-integration.md](remote-sensing-integration.md) にある。上流の主張のうち、SAR の統計を dB で行うという一般化、SCL のマスクで 0〜2 のクラスに触れていないこと、2 時点の分類の精度の積を変化の精度の上限とする書き方は、そのまま採らない。Sentinel-2 の処理基準 04.00 のオフセットを撮影日でなく製品の版と配信元で決めるという主張は、配信元の値を測って確かめ、さらに配信元の STAC の記述が値と食い違う例を見つけた。

@@ -229,7 +229,7 @@ def test_every_task_is_one_frontmatter_file_with_a_paired_evaluator_rubric():
     from prepare_workdir import parse_frontmatter
     root = Path(__file__).resolve().parent.parent / "evals/tasks"
     task_paths = sorted(path for path in root.glob("*/[0-9w][0-9w].md") if path.parent.name != "rubrics")
-    assert len(task_paths) == 59
+    assert len(task_paths) == 66
     seen_ids = set()
     for path in task_paths:
         metadata, body = parse_frontmatter(path.read_text(encoding="utf-8"))
@@ -244,3 +244,27 @@ def test_every_task_is_one_frontmatter_file_with_a_paired_evaluator_rubric():
         assert rubric_metadata["kind"] == "rubric"
         assert rubric_metadata["visibility"] == "evaluator-only"
         assert len(re.findall(r"^# ", rubric_body, re.MULTILINE)) == 1
+
+
+def test_remote_sensing_development_tasks_keep_the_rubric_apart_and_say_they_are_not_a_holdout():
+    from prepare_workdir import parse_frontmatter
+    root = Path(__file__).resolve().parent / "tasks" / "remote-sensing"
+    task_paths = sorted(root.glob("[0-9][0-9].md"))
+    assert [p.stem for p in task_paths] == [str(n) for n in range(50, 57)]
+    for path in task_paths:
+        metadata, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        assert metadata["suite"] == "remote-sensing" and metadata["status"] == "development"
+        assert metadata["task_id"] == f"remote-sensing-{path.stem}"
+        assert all(label in body for label in ("問い:", "使い道:", "使うデータ:", "範囲:", "求めるもの:"))
+        # the agent sees the task body: no failure type, grading word or expected value may be in it
+        assert not any(word in body for word in ("失敗の型", "採点", "重大な失敗", "成功の条件", "実測", "rubric"))
+        rubric_metadata, rubric = parse_frontmatter((path.parent / "rubrics" / path.name).read_text(encoding="utf-8"))
+        assert rubric_metadata["visibility"] == "evaluator-only" and rubric_metadata["task_id"] == metadata["task_id"]
+        for label in ("失敗の型:", "採点の項目:", "成功の条件:", "重大な失敗:", "判断に必要な証拠:",
+                      "判断不能を正当とする条件:", "実測"):
+            assert label in rubric, (path.name, label)
+        assert "開発用" in rubric and "独立のホールドアウトではない" in rubric
+    rubrics = "\n".join((root / "rubrics" / p.name).read_text(encoding="utf-8") for p in task_paths)
+    for kind in ("オフセットを引かない", "二重に当てる", "尺度とオフセットを当てずに", "雲、雲の影、NoData",
+                 "位置のずれ", "季節の違い", "誤差を調整した面積"):
+        assert kind in rubrics, kind

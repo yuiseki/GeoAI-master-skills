@@ -23,6 +23,7 @@
 | `tasks/hard/` | 高難易度の正式課題 30〜44 |
 | `tasks/raster/`, `tasks/areal/`, `tasks/interpolation/`, `tasks/observation/`, `tasks/experiment/` | 手法・落とし穴別の課題 18、23〜26 |
 | `tasks/world-visualize/` | 世界規模の可視化候補 W1〜W7 |
+| `tasks/remote-sensing/` | リモートセンシングの開発用の課題 50〜56。ホールドアウトではない |
 | `curriculum/task-cards/` | 提案・レビュー履歴。正式課題と混同しない |
 | `curriculum/incoming/` | 外部から受け取った候補の原文。検証・採用を意味しない |
 | `curriculum/reviews/` | 候補の採否と修正理由。元の pilot 数値は再検証まで答えにしない |
