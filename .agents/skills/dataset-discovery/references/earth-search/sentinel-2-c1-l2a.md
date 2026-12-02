@@ -61,6 +61,12 @@ Element 84 が、Copernicus の Collection 1 (処理基準 05.00 以上の再処
 - STAC、ファイル、製品の XML の 3 つの記述と値が合う。このコレクションでは、ファイルの scale と offset で換算してよいと判断した (54SUE の 3 つの製品で確かめた範囲)。
 - 原製品の DN が 1000 以下 (反射率 0 以下) の画素も、そのまま残る。2025-02-10 の水面の B11 では、400 画素のうち 164 画素の DN が 1000 以下だった (換算すると反射率 0 以下)。負の反射率を数えて扱いを決める。
 
+## 撮影の日時と角度 (2026-12-03)
+
+- item の `datetime` (2025-01-31 は 01:37:24.939) は、グラニュールのメタデータ (`granule_metadata`、MTD_TL.xml) の `SENSING_TIME` に近い値で、Planetary Computer の item の `datetime` (データテイクの開始) とは違う。
+- STAC に `view:sun_azimuth`、`view:sun_elevation`、`view:incidence_angle` (撮影の平均の 1 つの値、2.806 度)、`view:azimuth` がある。帯ごとの観測の角度は MTD_TL.xml にある。`s2:tile_id` は MTD_TL.xml の `TILE_ID` と一致した。
+- 同じ原製品の MTD_TL.xml は、Planetary Computer のものと大きさ (626,849 バイト) は同じで、バイトの列が違った。差は QI_DATA の `MASK_FILENAME` の行にあった (行の並びの違いと推測、確かめていない)。`SENSING_TIME`、太陽の角度、帯ごとの観測の角度、`TILE_ID` は同じ値だった。
+
 ## SCL
 
 - overview から 1/6 に縮小して読むと (rasterio の `out_shape`)、定義の外の値は出なかったが、原寸から各ブロックの中央の画素を取った縮小との一致は 88.5% だった。

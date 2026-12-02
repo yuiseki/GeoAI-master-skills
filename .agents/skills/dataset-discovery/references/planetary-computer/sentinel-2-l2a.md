@@ -121,6 +121,13 @@ env -u GDAL_DATA -u PROJ_LIB -u PROJ_DATA -u GDAL_DRIVER_PATH uvx --with numpy -
 
 `env -u` で外しているのは、別の GDAL (Anaconda など) の環境変数。付いたままだと、この作業の環境では GeoTIFF の CRS が読めなかった。
 
+## 撮影の日時と角度 (2026-12-03)
+
+- item の `datetime` は、製品のメタデータの `PRODUCT_START_TIME` (データテイクの開始) と同じ値だった (2025-01-31 は 01:28:09.024)。タイルの撮影の時刻は、グラニュールのメタデータ (`granule-metadata`、MTD_TL.xml) の `SENSING_TIME` (01:37:24.93913) にある。Earth Search の item の `datetime` は後者に近い値 (01:37:24.939) で、配信元で定義が違う。
+- STAC に太陽の角度 (`s2:mean_solar_zenith`、`s2:mean_solar_azimuth`) はあるが、観測の角度は無い。MTD_TL.xml の `Mean_Viewing_Incidence_Angle_List` に、帯ごと (`bandId`) の平均の天頂角と方位角がある (2025-01-31 の B04 で 2.685 度)。
+- `s2:granule_id` は MTD_TL.xml の `TILE_ID` と一致した。2021-02-06 の PB 02.12 の製品では、`TILE_ID` の時刻 (20210206T143956) が製品 ID の時刻 (20210206T143955) より 1 秒後だった。グラニュールを製品に結び付けるときは、時刻の一致ではなく `s2:granule_id` との一致で確かめる。
+- 同じ撮影の原版 (PB 02.12) と Earth Search の再処理版 (PB 05.00) の `SENSING_TIME` は、01:37:21.683971 と 01:37:21.684441 で 0.5 ミリ秒違った。
+
 ## 未確認
 
 - Copernicus Sentinel Data Terms and Conditions の本文。

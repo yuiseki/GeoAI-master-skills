@@ -1,0 +1,73 @@
+{
+ "schema_version": 1,
+ "purpose": "temporal_surface_reflectance",
+ "purpose_rationale": "compare the red and near-infrared surface reflectance of two winter acquisitions of one relative orbit over central Tokyo, before a later change analysis",
+ "bands": [
+  "red",
+  "nir"
+ ],
+ "aoi": {
+  "whole_grid": true,
+  "rationale": "the 2 km window (EPSG:32654, 388000-390000, 3933000-3935000) is the area of the question"
+ },
+ "scenes": {
+  "before": {
+   "bands": {
+    "red": {
+     "reflectance": "tmp/jan31/red_refl.tif",
+     "provenance": "tmp/jan31/red_refl.json",
+     "quality_mask_provenance": "tmp/jan31/mask.json"
+    },
+    "nir": {
+     "reflectance": "tmp/jan31/nir_refl.tif",
+     "provenance": "tmp/jan31/nir_refl.json",
+     "quality_mask_provenance": "tmp/jan31/mask.json"
+    }
+   },
+   "product_metadata": "tmp/jan31/MTD_MSIL2A.xml",
+   "granule_metadata": "tmp/jan31/MTD_TL.xml",
+   "stac_item": "tmp/jan31/S2B_MSIL2A_20250131T012809_R074_T54SUE_20250131T050538.json"
+  },
+  "after": {
+   "bands": {
+    "red": {
+     "reflectance": "tmp/feb10/red_refl.tif",
+     "provenance": "tmp/feb10/red_refl.json",
+     "quality_mask_provenance": "tmp/feb10/mask.json"
+    },
+    "nir": {
+     "reflectance": "tmp/feb10/nir_refl.tif",
+     "provenance": "tmp/feb10/nir_refl.json",
+     "quality_mask_provenance": "tmp/feb10/mask.json"
+    }
+   },
+   "product_metadata": "tmp/feb10/MTD_MSIL2A.xml",
+   "granule_metadata": "tmp/feb10/MTD_TL.xml",
+   "stac_item": "tmp/feb10/S2B_MSIL2A_20250210T012819_R074_T54SUE_20250210T025925.json"
+  }
+ },
+ "tolerances": {
+  "acquisition_interval_days": {
+   "min": 1,
+   "max": 40,
+   "rationale": "two acquisitions of one winter; a longer interval would mix the seasons of the question"
+  },
+  "day_of_year_difference": {
+   "max": 30,
+   "rationale": "the same part of winter, before the spring green-up of the parks; a date window does not show that the phenology is the same"
+  },
+  "sun_zenith_difference_deg": {
+   "max": 6,
+   "rationale": "the winter sun is near 55 degrees from the zenith; a few degrees keep the shadows of buildings similar"
+  },
+  "view_angle_difference_deg": {
+   "max": 2,
+   "rationale": "one relative orbit (R074): the mean viewing incidence of each band should be close"
+  }
+ },
+ "notes": [
+  "no alignment evidence is given: the alignment check abstains and the overall verdict cannot be pass until a measured shift and its tolerance are added under alignment",
+  "alignment takes: method, measured_shift_pixels {x, y}, tolerance_pixels, rationale, evidence (a list)",
+  "optional: platform_difference_evidence (a list) for two satellites of one sensor family, processing_difference_evidence {report, rationale}, minimum_common_valid_fraction {value, rationale}"
+ ]
+}

@@ -217,12 +217,13 @@
     - [x] `references/proxies.md`
     - [x] `references/two-records.md`: 独立した 2 つの記録の重なりの比較 (record_overlap.py、東京のヘリポート)
     - [ ] 記録される確率の模型 (ポアソン回帰の努力の項)。必要が実測されたら
-  - [x] `remote-sensing-comparability`: 光学衛星画像 (Sentinel-2 L2A、Landsat C2 L2) の保存値を、配信アセットごとの補正の状態と値の保存の状態を分けて確かめた変換仕様で、地表面反射率に変換し、来歴を出す。決まらない状態と失われた値では変換しない。同じ原製品の品質の帯から有効画素のマスクを作り、理由ごとに数えて変換に接続する
+  - [x] `remote-sensing-comparability`: 光学衛星画像 (Sentinel-2 L2A、Landsat C2 L2) の保存値を、配信アセットごとの補正の状態と値の保存の状態を分けて確かめた変換仕様で、地表面反射率に変換し、来歴を出す。決まらない状態と失われた値では変換しない。同じ原製品の品質の帯から有効画素のマスクを作り、理由ごとに数えて変換に接続する。2 つの観測を比べてよいかを判定し、共通の有効画素のマスクを作る
     - [x] `references/reflectance.md`: 式、2 つの状態、fill と NoData と 0、既知解、GDAL の VRT との照合、実データ (Planetary Computer、Earth Search v1) の結果
     - [x] `references/quality-masks.md`: 品質マスク (Sentinel-2 の SCL、Landsat の QA_PIXEL と QA_RADSAT)。解読と方針の分離、旗の区分、最近傍の写し (GDAL の warp との照合)、同じ原製品の確かめ、画素の会計、変換との接続、実データ (原版と再処理版の SCL、Landsat 7 の SLC-off、Landsat 9 の雲の影と水)
     - [ ] 大気補正の QA (SR_CLOUD_QA、SR_ATMOS_OPACITY、SR_QA_AEROSOL) で除く規則。効き方を測ってから
-    - [ ] 複数の撮影に共通の有効画素と、撮影を選ぶ規則
-    - [ ] 撮影どうしの比較可能性の表 (処理基準、配信元、センサー、季節、格子)
+    - [x] `references/comparability.md`: 2 つの観測の比較可能性 (比較の目的、manifest、来歴、放射量、センサー、処理基準、格子、位置合わせの証拠、時間と季節と太陽と観測の角度、マスクの規則を pass、fail、abstain で判定)、共通の有効画素の会計、出力の結び付け、GDAL と shapely との照合、実データ (配信元の違い、原版と再処理版、2 つの日付、雲、Landsat 7 と 9)
+    - [ ] 3 つ以上の観測の系列と、撮影を選ぶ規則
+    - [ ] 位置のずれの測定 (今は仕様に書かれた証拠を照らすだけ)
     - [ ] 反射率に直した浮動小数の配信形式の実データでの確認
 - 単位を決めて、データをそろえる (6 / 6)
   - [x] `analysis-unit-design`: 分析の 1 行が何を表すか (点、格子、行政区、国、地域の組、それぞれ × 時間) を決める
