@@ -1,0 +1,5 @@
+# Tests too slow for the push CI: tools/run_tests.py --exclude-slow leaves them out, and
+# .github/workflows/slow-tests.yml runs them (--only-slow) daily, by hand, and on pushes that touch their skill.
+# One pytest node ID per line, from the repository root. Add the reason and the measured time on the line above.
+# 402 s alone on a GitHub runner (171 s locally on 4 CPUs), 2026-12-02: it was the floor of the whole push CI.
+.agents/skills/spatial-interpolation/scripts/test_hsgp_numpyro.py::test_three_times_the_rule_recovers_a_known_surface_and_its_intervals_hold

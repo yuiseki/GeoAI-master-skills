@@ -261,3 +261,46 @@ def test_a_file_known_only_by_its_pieces_counts_as_their_sum(tmp_path):
     pieces = expand([job], d, above=90, root=tmp_path)
     assert [(job_key(p), estimate(p, d)) for p in pieces] == [("s/test_slow.py::test_a", 400.0),
                                                               ("s/test_slow.py::test_b", 20.0)]
+
+
+# Slow tests (tools/slow_tests.txt) leave the push CI and run in their own workflow.
+
+def _slow_file(tmp_path):
+    write(tmp_path / "s" / "test_slow.py", '"""uvx --with pytest pytest test_slow.py"""\n\n'
+          "def test_fast():\n    pass\n\n\ndef test_slow():\n    pass\n")
+    return plan(["s"], tmp_path)
+
+
+def test_excluding_a_slow_test_deselects_it_from_its_whole_file(tmp_path):
+    from run_tests import exclude_slow
+    (job,) = exclude_slow(_slow_file(tmp_path), ["s/test_slow.py::test_slow"])
+    assert job["argv"][-2:] == ["--deselect", "test_slow.py::test_slow"]
+    assert job["files"] == ["s/test_slow.py"]
+
+
+def test_excluding_a_slow_test_drops_its_piece(tmp_path):
+    from run_tests import exclude_slow, expand, job_key
+    pieces = expand(_slow_file(tmp_path), {"s/test_slow.py": 500.0}, above=90, root=tmp_path)
+    left = exclude_slow(pieces, ["s/test_slow.py::test_slow"])
+    assert [job_key(j) for j in left] == ["s/test_slow.py::test_fast"]
+
+
+def test_only_slow_runs_just_the_listed_tests(tmp_path):
+    from run_tests import job_key, only_slow
+    jobs = only_slow(_slow_file(tmp_path), ["s/test_slow.py::test_slow"])
+    assert [job_key(j) for j in jobs] == ["s/test_slow.py::test_slow"]
+    assert jobs[0]["argv"][-1] == "test_slow.py::test_slow"
+
+
+def test_a_slow_entry_that_names_no_planned_file_stops(tmp_path):
+    from run_tests import exclude_slow, only_slow
+    for f in (exclude_slow, only_slow):
+        with pytest.raises(SystemExit):
+            f(_slow_file(tmp_path), ["s/test_gone.py::test_x"])
+
+
+def test_the_committed_slow_list_names_existing_test_functions():
+    from run_tests import read_slow
+    for entry in read_slow(ROOT / "tools" / "slow_tests.txt"):
+        path, name = entry.split("::")
+        assert f"def {name}(" in (ROOT / path).read_text(encoding="utf-8"), entry

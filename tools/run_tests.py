@@ -22,6 +22,9 @@ on the machine (the Japanese font, DuckDB extensions installed beforehand; read 
 share shards, so a shard runs only the setup it needs (--needs prints it). A test file expected to take longer than
 --split-above seconds runs as one job per test function. Inside a shard, and without --shard too, the longest jobs
 start first. --write-durations FILE writes the seconds measured in this run, the same TSV, to refresh the table.
+
+Slow tests: tools/slow_tests.txt lists pytest node IDs too slow for every push. --exclude-slow leaves them out (a
+split piece is dropped, a whole file gets --deselect); --only-slow runs just them, for their own workflow.
 """
 
 import argparse
@@ -232,6 +235,56 @@ def expand(jobs, durations, above=90.0, root=ROOT):
     return out
 
 
+SLOW = ROOT / "tools" / "slow_tests.txt"
+
+
+def read_slow(path=SLOW):
+    path = Path(path)
+    if not path.exists():
+        return []
+    return [l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
+
+
+def _whole_file_jobs(jobs, slow):
+    """For each slow node ID, the planned job that runs its whole file (or its own piece)."""
+    by_file = {j["files"][0]: j for j in jobs if len(j["files"]) == 1}
+    for entry in slow:
+        f = entry.split("::")[0]
+        if f not in by_file and entry not in by_file:
+            raise SystemExit(f"{SLOW.name}: {entry} names no planned test file")
+    return by_file
+
+
+def exclude_slow(jobs, slow):
+    """The jobs without the slow tests: their pieces dropped, or --deselect added to their file's command."""
+    _whole_file_jobs(jobs, slow)
+    out = []
+    for j in jobs:
+        key = j["files"][0] if len(j["files"]) == 1 else None
+        if key in slow:
+            continue
+        mine = [e for e in slow if key and e.split("::")[0] == key]
+        if mine:
+            base = j["argv"][-1]
+            extra = [a for e in mine for a in ("--deselect", f"{base}::{e.split('::')[1]}")]
+            j = {**j, "argv": [*j["argv"], *extra]}
+        out.append(j)
+    return out
+
+
+def only_slow(jobs, slow):
+    """One job per slow test, run with its file's command."""
+    by_file = _whole_file_jobs(jobs, slow)
+    out = []
+    for entry in slow:
+        if entry in by_file:
+            out.append(by_file[entry])
+            continue
+        j = by_file[entry.split("::")[0]]
+        out.append({**j, "argv": [*j["argv"][:-1], f"{j['argv'][-1]}::{entry.split('::')[1]}"], "files": [entry]})
+    return out
+
+
 def _run(job, threads=1):
     t = time.time()
     r = subprocess.run([*job["argv"], *(["-p", "no:cacheprovider"] if "pytest" in job["argv"] else [])],
@@ -251,9 +304,17 @@ def main():
     a.add_argument("--split-above", type=float, default=90.0,
                    help="split a test file expected to take longer (seconds) into one job per test function")
     a.add_argument("--needs", action="store_true", help="with --shard: print the setup the shard needs and exit")
+    slow = a.add_mutually_exclusive_group()
+    slow.add_argument("--exclude-slow", action="store_true", help="leave out the tests in tools/slow_tests.txt")
+    slow.add_argument("--only-slow", action="store_true", help="run only the tests in tools/slow_tests.txt")
     a = a.parse_args()
     durations = read_durations(a.durations)
-    jobs = expand(plan(a.roots), durations, a.split_above)
+    if a.only_slow:
+        jobs = only_slow(plan(a.roots), read_slow())
+    else:
+        jobs = expand(plan(a.roots), durations, a.split_above)
+        if a.exclude_slow:
+            jobs = exclude_slow(jobs, read_slow())
     if a.shard:
         k, n = parse_shard(a.shard)
         shard = assign_by_needs(jobs, durations, n)[k - 1]
