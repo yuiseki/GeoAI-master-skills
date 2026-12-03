@@ -1,11 +1,28 @@
 ---
 name: spatial-data-integration
-description: 複数の地理データを、分析の単位として決めた単位に結合する。点を面に入れる、最近傍に割り当てる、キーで結ぶ、単位ごとに集計する。結合の前後で全ての行を数え、落ちた行と重複した行を報告する。
+description: 複数の地理データを、分析の単位として決めた単位に結合する。点を面に入れる、最近傍に割り当てる、キーで結ぶ、単位ごとに集計する。ベクタの基本の空間演算 (区域ごとの点の数、Clip、Intersection、Dissolve、Buffer、最短距離、空間の条件での抽出、属性ごとの面積、区域の被覆の割合) を、単位と述語と重なりの規則を明示して行う。結合の前後で全ての行を数え、落ちた行と重複した行を報告する。
 ---
 
 # spatial-data-integration
 
 結合は、黙って行を落とし、黙って行を増やす。どの結合でも、入力の全ての行がどうなったかを数えてから先に進む。
+
+## すぐ使う
+
+- 使う依頼: 区域ごとの点の数 (0 件の区域も)、区域の中の属性ごとの面積、線や面から一定距離の中の地物、区域のうち施設から一定距離以内の割合、Clip、Intersection、Dissolve、Buffer、点を面に割り当てる結合。
+- 使わない依頼: ラスタの値の区域の集計、道路網の上の道のりの距離、境界の違う区域へ集計値を移すこと。これらは別の手順で扱う。
+- 入力: GeoPackage、GeoJSON、Shapefile、GeoParquet。CRS が付いていること。
+- 実行: `uvx --with geopandas --with pyogrio --with pyproj --with shapely --with duckdb python scripts/vector_ops.py COMMAND ... --out OUT --report OUT.json`。コマンドの一覧と引数は `--help` と [references/vector-operations.md](references/vector-operations.md)。
+
+  ```sh
+  uvx --with geopandas --with pyogrio --with pyproj --with shapely --with duckdb python scripts/vector_ops.py \
+    count-points tmp/municipalities.gpkg tmp/stations.gpkg --zone-id name --predicate contains \
+    --out tmp/stations_per_municipality.csv --report tmp/stations_per_municipality.json
+  ```
+
+- 必ず決める引数: 述語 (`--predicate contains|covers`)、距離の単位 (`--distance-unit`)、面積の単位と方法 (`--area-unit`、`--area-method projected|ellipsoidal`)、重なりの規則 (`--overlaps union|sum`)。経緯度のデータで距離や面積を測るなら `--work-crs` (メートルの投影)。
+- 出力: 表は CSV、形は GeoPackage。報告の JSON に、行の会計、選んだ規則、単位、投影の尺度、直した形。
+- 成否: 終了コード 0 で出力あり。1 は中断で、報告の `errors` に原因と直し方 (経緯度、単位の無い CRS、重複した ID、複数の区域に入る点、無効な形)。中断を既定値で回避しない。
 
 ## 手順
 
@@ -25,6 +42,7 @@ description: 複数の地理データを、分析の単位として決めた単�
 | 最近傍 | 面から外れた点、施設から最寄りの点 | `ST_DWithin` で候補を絞り、距離の最小 | 距離はメートルで測る。上限を決める |
 | キー | 国コード、ID で結ぶ | 普通の `join` | 一致しない値を全部書き出す。欠損の符号 (`-99`) |
 | 集計 | 単位ごとに件数、合計 | `group by` の後、単位の表から `left join` | 0 の単位を落とさない |
+| 空間の演算 | Clip、Intersection、Dissolve、Buffer、距離、被覆の割合 | `scripts/vector_ops.py` | 単位、面積の方法、重なりの規則を選ぶ ([references/vector-operations.md](references/vector-operations.md)) |
 
 ## 点を面に割り当てる
 
@@ -38,6 +56,13 @@ uvx --from 'duckdb>=1.5.5' python scripts/assign_points.py \
 ```
 
 テストは `uvx --from 'duckdb>=1.5.5' --with pytest pytest scripts/test_assign_points.py`。
+
+`scripts/vector_ops.py` のテストは次のとおり (照合は DuckDB の spatial と、自前の光線の判定、格子の推定と比べる。`GEOAI_REALDATA=1` で国土数値情報の神奈川県の行政区域と学校)。
+
+```sh
+uvx --with geopandas --with pyogrio --with pyproj --with shapely --with duckdb --with pytest pytest -q scripts/test_vector_ops.py
+uvx --with geopandas --with pyogrio --with pyproj --with shapely --with duckdb --with numpy --with pytest pytest -q scripts/test_vector_ops_crosscheck.py
+```
 
 上の例は約 1 分で終わる。結合して分かったデータセット固有のことは、このスキルでなく、そのデータセットの説明 (リポジトリにデータセットごとの reference があればそこ) に書く。
 
