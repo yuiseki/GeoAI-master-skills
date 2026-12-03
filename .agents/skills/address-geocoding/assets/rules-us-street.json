@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "system": "us_street",
+ "parser": "us_street",
+ "scope": "United States street addresses of the form [number] [prefix direction] [street name] [street type] [suffix direction], with an optional ZIP code, matched against address points that carry these parts in separate fields. Not for PO boxes, rural routes, highway contract routes, grid addresses with letters, or addresses outside the US.",
+ "source": "USPS Publication 28 lists the standard abbreviations; this file keeps only the eleven street types and the eight directions written here. Add others explicitly; nothing else is changed in street names.",
+ "points": {
+  "id": null,
+  "x": "x",
+  "y": "y",
+  "crs": null,
+  "fields": {"house_number": "addnum", "prefix_dir": "prefixdir", "street_name": "streetname", "street_type": "streettype", "suffix_dir": "suffixdir", "zip": "zipcode"},
+  "exclude": []
+ },
+ "normalize": {
+  "case": "upper",
+  "remove_patterns": ["\\(.*?\\)"],
+  "unit_patterns": ["\\b(?:APT|APARTMENT|UNIT|STE|SUITE|BLDG|BUILDING|RM|ROOM|FL|FLOOR|SPC|SPACE|LOT|TRLR)\\b\\.?\\s*[A-Z0-9-]+", "#\\s*[A-Z0-9-]+"],
+  "directions": {"NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W", "NORTHEAST": "NE", "NORTHWEST": "NW", "SOUTHEAST": "SE", "SOUTHWEST": "SW"},
+  "street_types": {"STREET": "ST", "AVENUE": "AVE", "DRIVE": "DR", "ROAD": "RD", "BOULEVARD": "BLVD", "LANE": "LN", "CIRCLE": "CIR", "COURT": "CT", "PLACE": "PL", "PARKWAY": "PKWY", "HIGHWAY": "HWY"}
+ },
+ "street_types_from_points": true,
+ "missing_street_type": "any",
+ "tie_break": ["zip"],
+ "same_place_m": 50
+}

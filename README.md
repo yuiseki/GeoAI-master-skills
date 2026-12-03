@@ -72,6 +72,8 @@ Google の Geospatial Analytics Playground (POI、道路の交通、通りの画
 | 旧市町村の人口を新市町村へ、メッシュの統計を行政区へ、境界の違う区域へ移したい | areal-interpolation、analysis-unit-design |
 | 結論が単位の取り方に左右されないか確かめたい | robustness-analysis、analysis-unit-design |
 | どのデータを使えるか探したい | dataset-discovery、data-variable-semantics |
+| 住所の一覧に、Web のジオコーダーを使わず、手元の住所点で位置を付けたい | address-geocoding |
+| 区域ごとの点の数、区域の中の面積、一定距離の中の地物、区域の被覆の割合を求めたい | spatial-data-integration |
 | 記録が多い場所は、本当に現象が多いのか、観測されやすいだけなのか確かめたい | observation-bias-audit |
 | このデータの品質 (位置の正確さ、欠け、新しさ) で、結論を支えられるか確かめたい | data-quality-audit |
 | これから観測する地点を、どこに、何地点、どう選ぶか決めたい | spatial-sampling-design |

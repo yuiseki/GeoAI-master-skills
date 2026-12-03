@@ -1,0 +1,50 @@
+{
+ "schema_version": 1,
+ "system": "jp_isj_block",
+ "parser": "jp_block",
+ "scope": "Japanese addresses written as [prefecture] city [ward] oaza or town [chome] block or lot [number...], matched to the block (residential addressing) or lot (chiban) level of MLIT's block-level address reference data (isj, 街区レベル位置参照情報). The point is the representative point of the block or lot, not the building. Not for building names alone, Kyoto's street-direction addresses (上ル、下ル), 小字 without a block number, or other countries.",
+ "source": "MLIT 位置参照情報ダウンロードサービス, 街区レベル (columns as distributed in 2024: 都道府県名, 市区町村名, 大字・丁目名, 小字・通称名, 街区符号・地番, 座標系番号, Ｘ座標, Ｙ座標, 緯度, 経度, 住居表示フラグ, 代表フラグ, 更新前履歴フラグ, 更新後履歴フラグ)",
+ "points": {
+  "format": "csv",
+  "encoding": "cp932",
+  "id": null,
+  "x": "経度",
+  "y": "緯度",
+  "crs": "EPSG:6668",
+  "fields": {
+   "pref": "都道府県名",
+   "city": "市区町村名",
+   "oaza": "大字・丁目名",
+   "block": "街区符号・地番"
+  },
+  "exclude": [
+   {
+    "column": "更新前履歴フラグ",
+    "equals": "1",
+    "reason": "a record of the block before an update; the updated record is kept"
+   }
+  ],
+  "prefer": [
+   {
+    "column": "代表フラグ",
+    "equals": "1",
+    "reason": "a block split in pieces has several points; the data marks one as representative (1). Among the candidates the representative points are kept when there are any"
+   }
+  ]
+ },
+ "normalize": {
+  "unicode": "NFKC",
+  "remove_patterns": [
+   "\\(.*?\\)",
+   "「.*?」"
+  ],
+  "dash_chars": "‐‑‒–—―−ー－",
+  "variants": {
+   "ヶ": "ケ",
+   "ｹ": "ケ",
+   "ヵ": "カ"
+  }
+ },
+ "tie_break": [],
+ "same_place_m": 50
+}

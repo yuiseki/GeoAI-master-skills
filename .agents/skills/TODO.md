@@ -231,7 +231,7 @@
     - [x] `references/temporal-compositing.md`: 3 つ以上の観測の時間方向の中央値の合成。観測の採用条件 (製品のメタデータの撮影の日時、期間、撮影の重複、全ての組の時間の比較と役割ごとの照合)、全ての帯で同じ有効な観測の集合、最低有効観測回数、観測の数と最初と最後の観測と時間差の画像、画素の会計、観測されていないスペクトルと指標との非可換、メモリの予算とブロック、xarray との照合、実データ (位置合わせの証拠が無く止まる)
     - [ ] 実データで合成まで進めること (位置のずれの測定が要る)。全ての組を求めない規則 (基準の観測との組だけなど)
     - [ ] medoid、best available pixel、指標の合成
-- 単位を決めて、データをそろえる (6 / 6)
+- 単位を決めて、データをそろえる (7 / 7)
   - [x] `analysis-unit-design`: 分析の 1 行が何を表すか (点、格子、行政区、国、地域の組、それぞれ × 時間) を決める
   - [x] `spatial-data-integration`: 包含、最近傍、キー、集計で複数の地理データを単位に結合し、全ての行を数える
     - [x] `references/duckdb-spatial.md`
@@ -239,6 +239,9 @@
     - [x] `references/topology.md`: 述語の違い、重心と面の中の点、無効な形、隙間と重なり、精度
     - [x] `references/spatiotemporal-alignment.md`: 3 つの時刻、ストックとフロー、as-of の結合、時間のリーク、境界とコードの変化 (align_time.py)
     - [x] `references/vector-operations.md`: ベクタの基本の空間演算 (vector_ops.py。区域ごとの点の数、Clip、Intersection、Dissolve、Buffer、最短距離、抽出、属性ごとの面積、被覆の割合)。単位、述語、重なりの規則、行の会計、DuckDB との照合、実データ (神奈川県の行政区域と学校)
+  - [x] `address-geocoding`: 住所の文字列に、手元の住所点から、住所体系ごとに明示した規則で位置を付ける。一致、曖昧、不一致、読めないを分けて全行を残し、推測の位置を一致として出さない
+    - [x] `references/address-systems.md`: 規則の JSON、米国の通りの住所と日本の街区レベルの規則、既知解、usaddress との照合、実データ (神奈川県の学校と位置参照情報)
+    - [ ] 米国の郡の実際の住所点での確認、号 (建物) の位置、ほかの国の住所体系
   - [x] `raster-data-integration`: 意味の決まったラスタ (人口、標高、土地被覆のクラスなど) を、点、格子、行政区に、NoData と範囲外を分けて集計し、総量と解像度による違いを確かめる。衛星画像の解析は扱わない
     - [x] `references/raster-semantics.md`
     - [x] `references/resampling.md`
