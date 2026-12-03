@@ -28,6 +28,8 @@ uvx --with numpy --with scikit-learn python script.py
 
 `--with` に、スクリプトが使うライブラリを並べる。各スクリプトの先頭の説明に、どのライブラリが要るかが書いてある。初回はダウンロードで時間がかかり、2 回目以降は速い。
 
+uvx を使わず、依存を先に入れた Python の環境 (ネットワークにつながらない機械や、ローカルの LLM の作業環境) でも動く。スクリプトは argparse の普通の Python で、`python scripts/<name>.py --help` で引数が出る。入れるライブラリは、各テストの 1 行目の `uvx --with ...` の並びと同じ。地理の基本の演算と地形と光学衛星の段なら、numpy、scipy、pandas、pyarrow、rasterio、pyproj、shapely、geopandas、pyogrio、duckdb、pyflwdir で足りる。実行の時にネットワークは要らない (データの取得と `GEOAI_REALDATA=1` の実データのテストを除く)。可視領域の gdal エンジンは GDAL のプログラム `gdal_viewshed` を使う。無ければ los エンジンを使う。
+
 ## DuckDB と SQL
 
 データを読んで集計するのに、DuckDB を使う。SQL で書く。ファイルや URL を直接読めるので、読み込みの手順が要らない。
