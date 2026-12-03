@@ -32,7 +32,7 @@
 | `aoi` | `{whole_grid: true, rationale}` か `{path, crs}` (GeoJSON の多角形。格子と同じ CRS)。書かなければ止まる |
 | `scenes.before`、`scenes.after` | 帯ごとの `reflectance`、`provenance`、`quality_mask_provenance`。任意で `product_metadata` (MTD_MSIL2A.xml か MTL.json)、`granule_metadata` (Sentinel-2 の MTD_TL.xml)、`stac_item` (JSON)、`supplement` |
 | `tolerances` | 分析者が決める許容。それぞれ `max` (と `min`) と `rationale`。`acquisition_interval_days`、`day_of_year_difference`、`periods`、`sun_zenith_difference_deg`、`sun_azimuth_difference_deg`、`view_angle_difference_deg` |
-| `alignment` | 位置合わせの証拠。`method`、`measured_shift_pixels {x, y}`、`tolerance_pixels`、`rationale`、`evidence` |
+| `alignment` | 位置合わせの証拠。測った証拠は `registration_report` (measure_registration.py の報告)、`registration_report_sha256`、`tolerance_pixels`、`rationale`、測った帯の外に当てるなら `other_bands_rationale`。書いた証拠 (互換) は `method`、`measured_shift_pixels {x, y}`、`tolerance_pixels`、`rationale`、`evidence` |
 | `platform_difference_evidence` | 同じセンサー系列の別の衛星を比べるときの証拠 (文字列の一覧) |
 | `processing_difference_evidence` | `{report, rationale}`。`processing_difference` の目的で作った検査の結果 |
 | `minimum_common_valid_fraction` | `{value, rationale}`。目的ごとに事前に決めた共通の有効割合の基準 (任意) |
@@ -69,7 +69,7 @@ Landsat の太陽天頂角は、MTL の `SUN_ELEVATION` から 90 − 高度で�
 | acquisition_identity | 製品 ID から読んだ撮影 (衛星、撮影の時刻、軌道、タイルか path/row) | 目的に合わない (時間の比較で同じ撮影、版の比較で別の撮影か同じ製品、同一製品の比較で別の製品) | 製品 ID から撮影が読めない |
 | grid | CRS、affine、幅と高さ。画素の大きさと範囲も値に出す | どれかが違う (半画素のずれを含む) | |
 | native_resolution | 帯のネイティブの解像度 (Sentinel-2 は帯の表、Landsat の SR は 30 m) | 2 つの観測で違う。どれかのファイルの CRS がメートルの投影座標系でない (経緯度、フィート、単位の名前が分からない、CRS が無い) | 解像度が分からない。格子がネイティブと違い、再標本化の記録が無い |
-| alignment | 仕様の位置合わせの証拠 (測ったずれと許容) | 測ったずれが許容を超える | 証拠が無い、または欠けがある |
+| alignment | 位置のずれの報告 (SHA-256、before と after の画像と原製品、帯、格子、AOI、方法の版、判定、許容) か、分析者が書いたずれと許容 | 報告が fail。書いたずれが許容を超える | 証拠が無い、欠けがある。報告が abstain、別の AOI、未知の版、比較より緩い許容、測っていない帯に根拠が無い。報告が別の画像、入れ替えた before と after、別の格子なら止まる |
 | acquisition_time | before が after より前、間隔が許容の中 | 順が逆、間隔が許容の外 | 日時が分からない、許容が無い |
 | season | 年間の日の差 (年をまたぐ差は短い方)、または観測ごとの期間 | 許容の外 | 日時が分からない、許容が無い |
 | sun_angles | 太陽天頂角の差 (方位角は許容があるときだけ) | 許容の外 | 角度が分からない、許容が無い |
@@ -81,7 +81,7 @@ Landsat の太陽天頂角は、MTL の `SUN_ELEVATION` から 90 − 高度で�
 補足:
 
 - 変換の前の値の scale と offset が違うことは、fail の理由にしない (radiometry の証拠に、違うことと、それが拒む理由にならないことを書く)。逆に、同じであることは pass の根拠にしない。同じ係数でも値が違えば values_equal が fail になる。
-- 位置合わせは、格子の一致とは別の検査。同じ格子でも、画像の中の地物が同じ画素にある保証は無い。このスクリプトはずれを測らないので、証拠が無ければ abstain になり、画素ごとの比較の総合の判定は pass にならない。
+- 位置合わせは、格子の一致とは別の検査。同じ格子でも、画像の中の地物が同じ画素にある保証は無い。このスクリプトはずれを測らない。測るのは `measure_registration.py` で ([image-registration](image-registration.md))、その報告を証拠にすると `evidence_kind` が `measured_registration_report` になる。分析者が書いたずれは `declared_by_analyst` で、理由の文に測っていないと書く。証拠が無ければ abstain になり、画素ごとの比較の総合の判定は pass にならない。
 - 同じ系列の別の衛星 (Sentinel-2A と 2B、Landsat 8 と 9) は、差が無いとは仮定しない。証拠を書けば pass、書かなければ abstain。
 - 処理系の違いは補正しない。時間の比較で処理系が違えば fail。同じ撮影の 2 つの版の差を測った結果 (`processing_difference` の目的の検査の結果) を `processing_difference_evidence` に書くと abstain になる。差の大きさが目的に十分小さいかは、スクリプトは決めない。
 - 品質マスクの除外の規則が同じでも、処理基準が違えば、旗の背後のクラスの意味が違いうる。そのことを quality_mask の証拠に書く。
@@ -192,9 +192,13 @@ Python 3.12.2、numpy 2.5.5、rasterio 1.5.2、GDAL 3.12.2。Sentinel-2 は東�
 - Planetary Computer の Sentinel-2 の STAC には観測の角度が無く (`s2:mean_solar_zenith` と方位角はある)、グラニュールのメタデータ (MTD_TL.xml) に帯ごとの平均の観測の天頂角と方位角がある。Earth Search の STAC の `view:incidence_angle` は撮影の平均の 1 つの値。Landsat の観測の角度は STAC の `view:off_nadir` (どちらの撮影も 0) で、MTL には `ROLL_ANGLE` (Landsat 8〜9) がある。
 - Landsat の manifest では、MTL から撮影の日時、太陽の角度、SR のアルゴリズムと版、collection、処理の段を読み、`unknown` は空だった。
 
+## RS-10 の測定の証拠での再実行 (2026-12-04)
+
+2025-01-31 と 02-10 の時間の比較を、近赤外の位置のずれの報告 (pass、変位 0.017, −0.033 画素) を証拠に、赤は別に測った報告を `other_bands_rationale` に書いて流し直すと、alignment が pass、総合も pass になった。原版と再処理版の組は、測定が fail (0.375 画素) なので再実行していない。雲の多い 2 つの組は測定が abstain。詳しくは [image-registration](image-registration.md)。
+
 ## 適用できない条件と未確認
 
-- 位置のずれを測らない。位置合わせの証拠は仕様に書かれたものを許容と照らすだけで、証拠の正しさは確かめない。証拠が無ければ、画素ごとの時間の比較は abstain。自動の位置合わせと画素より小さいずれの補正は、光学の変化検出の段に残す。
+- このスクリプトは位置のずれを測らない。測るのは `measure_registration.py` (平行移動だけ)。分析者が書いた証拠は、許容と照らすだけで正しさを確かめない。証拠が無ければ、画素ごとの時間の比較は abstain。画像の位置の補正はしない。
 - BRDF の補正、センサーの間の調和 (HLS など)、処理系の違いの補正はしない。調和済みの製品も、このスキルではまだ扱わない。
 - 太陽と観測の角度は、タイルか撮影の平均。AOI の中の画素ごとの角度 (Sentinel-2 の 5 km の格子の角度) は使っていない。
 - 季節と植生の段階、雪、浸水、収穫などの地表の状態は確かめない。日付の窓が許容の中でも、フェノロジーが同じとは言えない。

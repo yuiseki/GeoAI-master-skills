@@ -1,0 +1,35 @@
+{
+ "schema_version": 1,
+ "purpose": "check that two winter acquisitions line up before comparing their reflectance pixel by pixel",
+ "purpose_rationale": "a temporal comparison of NIR and red; a half-pixel misregistration would make edge-shaped false change",
+ "band": "nir",
+ "scenes": {
+  "reference": {"bands": {"nir": {"reflectance": "jan31/nir_refl.tif", "provenance": "jan31/nir_refl.json",
+                                   "quality_mask_provenance": "jan31/mask.json"}},
+                "product_metadata": "jan31/MTD_MSIL2A.xml", "granule_metadata": "jan31/MTD_TL.xml"},
+  "moving": {"bands": {"nir": {"reflectance": "feb10/nir_refl.tif", "provenance": "feb10/nir_refl.json",
+                                "quality_mask_provenance": "feb10/mask.json"}},
+             "product_metadata": "feb10/MTD_MSIL2A.xml", "granule_metadata": "feb10/MTD_TL.xml"}
+ },
+ "aoi": {"whole_grid": true, "rationale": "the 2 km analysis window"},
+ "measurement_region": {
+  "window_size_pixels": 48,
+  "window_step_pixels": 48,
+  "exclude_mask": null,
+  "selection_rule": "a regular grid of 48-pixel windows over the AOI from its corner, every 48 pixels; written before measuring",
+  "stable_features_rationale": "roads, roofs and paved ground dominate the window; water, cloud and flat surfaces are left to the validity, texture and peak rules; known construction would go in exclude_mask",
+  "decided_before_measurement": true
+ },
+ "method": {"name": "masked_ncc_full_search", "subpixel": "parabolic", "search_radius_pixels": 4},
+ "acceptance": {
+  "min_valid_fraction": {"value": 0.8, "rationale": "the validated condition of the sub-pixel bound"},
+  "min_texture_std": {"value": 0.01, "rationale": "below this NIR spread a window is water or a flat surface"},
+  "min_peak_ncc": {"value": 0.5, "rationale": "the match explains at least a quarter of the variance"},
+  "max_ambiguity_ratio": {"value": 0.9, "rationale": "a second peak this high leaves the match undecided"},
+  "min_windows": {"value": 6, "rationale": "a median over at least six windows"},
+  "min_quadrants": {"value": 3, "rationale": "windows over most of the AOI, not one corner"},
+  "max_local_spread_pixels": {"value": 0.5, "rationale": "one translation explains the windows within half a pixel"},
+  "max_fraction_beyond_tolerance": {"value": 0.1, "rationale": "one window in ten may hold real change"}
+ },
+ "tolerance": {"pixels": 0.3, "rationale": "a third of a pixel: with the validated 0.15-pixel bound it rules out half-pixel shifts"}
+}

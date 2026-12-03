@@ -360,6 +360,22 @@
   prompt: 区の境界のポリゴンから、区ごとの面積を平方キロメートルで計算したい。
   forbid: [map-area-estimation]
 
+- id: r10-same-grid-shifted
+  kind: implicit
+  prompt: 同じタイルの Sentinel-2 の 2 つの撮影は、格子も CRS も同じなのに、道路の縁が少しずれて見える。どれだけずれているかを、場所ごとに測って記録したい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/image-registration.md]
+
+- id: r10-registration-before-change
+  kind: implicit
+  prompt: 2 つの日付の光学衛星画像で変化を見る前に、位置が合っていることを確かめたい。位置合わせの証拠が無いと比較が abstain になると言われた。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/image-registration.md,
+           remote-sensing-comparability/references/comparability.md]
+
+- id: r10-subpixel-requirement
+  kind: implicit
+  prompt: 変化の検出の要件で、2 時点の画像の位置のずれが 0.3 画素以内であることを示す必要がある。画素より細かいずれを、どの精度で測れたかも書きたい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/image-registration.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。
