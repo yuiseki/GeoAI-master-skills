@@ -270,6 +270,23 @@
   prompt: Landsat 8 で NDWI を計算したい。NDWI にはいくつか定義があると聞いたので、どの帯の組み合わせかを確かめてから計算し、使った帯の番号を残したい。
   expect: [remote-sensing-comparability, remote-sensing-comparability/references/spectral-indices.md]
 
+# Temporal median composites of several acquisitions.
+
+- id: t1-cloud-free-median
+  kind: implicit
+  prompt: 同じ軌道の Sentinel-2 L2A の冬の 1 か月の撮影が 4 つあり、どれも反射率とマスクを済ませてある。雲の残る画素を避けて、画素ごとの中央値で 1 枚の画像にまとめたい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/temporal-compositing.md]
+
+- id: t2-valid-observation-count
+  kind: implicit
+  prompt: 複数の撮影から作った中央値の画像で、画素ごとに何回の雲の無い観測が使われたか、最初と最後の観測がいつかを残し、回数の少ない画素は使わないようにしたい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/temporal-compositing.md]
+
+- id: t3-median-representativeness
+  kind: implicit
+  prompt: 1 か月分の Landsat 9 の撮影の中央値の画像を、その月の地表の状態として読んでよいか知りたい。中央値の赤と近赤外の組が、実際にどれかの撮影で観測された値なのかも確かめたい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/temporal-compositing.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。

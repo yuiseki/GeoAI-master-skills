@@ -1,0 +1,64 @@
+{
+ "schema_version": 1,
+ "purpose": "a cloud-reduced surface reflectance of central Tokyo for one winter, read beside the land cover",
+ "purpose_rationale": "single winter acquisitions over the window have clouds on some dates; a per-pixel median of the valid observations of one satellite, orbit and processing fills them without choosing a date; it is not an observation at any time",
+ "period": {
+  "start": "2025-01-15T00:00:00Z",
+  "end": "2025-02-15T00:00:00Z",
+  "rationale": "one winter month before the spring green-up, fixed before any composite was made; UTC, start included, end excluded"
+ },
+ "aoi": {
+  "whole_grid": true,
+  "rationale": "the 2 km window (EPSG:32654, 388000-390000, 3933000-3935000) is the area of the question"
+ },
+ "platform": "sentinel-2b",
+ "sensor": "msi",
+ "bands": ["red", "nir"],
+ "observations": [
+  {
+   "bands": {
+    "red": {"reflectance": "tmp/jan21/red_refl.tif", "provenance": "tmp/jan21/red_refl.json", "quality_mask_provenance": "tmp/jan21/m.json"},
+    "nir": {"reflectance": "tmp/jan21/nir_refl.tif", "provenance": "tmp/jan21/nir_refl.json", "quality_mask_provenance": "tmp/jan21/m.json"}
+   },
+   "product_metadata": "tmp/jan21/product.xml",
+   "granule_metadata": "tmp/jan21/granule.xml",
+   "stac_item": "tmp/jan21/item.json"
+  },
+  {
+   "bands": {
+    "red": {"reflectance": "tmp/jan31/red_refl.tif", "provenance": "tmp/jan31/red_refl.json", "quality_mask_provenance": "tmp/jan31/m.json"},
+    "nir": {"reflectance": "tmp/jan31/nir_refl.tif", "provenance": "tmp/jan31/nir_refl.json", "quality_mask_provenance": "tmp/jan31/m.json"}
+   },
+   "product_metadata": "tmp/jan31/product.xml",
+   "granule_metadata": "tmp/jan31/granule.xml",
+   "stac_item": "tmp/jan31/item.json"
+  },
+  {
+   "bands": {
+    "red": {"reflectance": "tmp/feb10/red_refl.tif", "provenance": "tmp/feb10/red_refl.json", "quality_mask_provenance": "tmp/feb10/m.json"},
+    "nir": {"reflectance": "tmp/feb10/nir_refl.tif", "provenance": "tmp/feb10/nir_refl.json", "quality_mask_provenance": "tmp/feb10/m.json"}
+   },
+   "product_metadata": "tmp/feb10/product.xml",
+   "granule_metadata": "tmp/feb10/granule.xml",
+   "stac_item": "tmp/feb10/item.json"
+  }
+ ],
+ "comparisons": [
+  "tmp/cmp_jan21_jan31/comparability.json",
+  "tmp/cmp_jan21_feb10/comparability.json",
+  "tmp/cmp_jan31_feb10/comparability.json"
+ ],
+ "minimum_valid_observations": {
+  "value": 2,
+  "rationale": "with three acquisitions, two valid values give a median that one residual cloud cannot set alone (with one value it would); this is the analyst's choice for this question, not a recommendation, and it does not make the composite accurate or representative of the month"
+ },
+ "method": {
+  "statistic": "median",
+  "even_count_rule": "mean_of_the_two_middle_values",
+  "rationale": "a median is less moved than a mean by a residual cloud or shadow that the quality mask missed; the band medians can combine different acquisitions"
+ },
+ "memory_budget_bytes": {
+  "value": 536870912,
+  "rationale": "512 MiB for the arrays of a block on a shared machine; the interpreter and the libraries are not counted"
+ }
+}
