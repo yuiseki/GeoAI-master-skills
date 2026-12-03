@@ -33,8 +33,9 @@
 | `sampling_design.probability_sample` | true でなければ止まる | 確率標本かどうかは、宣言と選び方の記録でしか分からない |
 | `sampling_design.strata_are_map_classes` | true でなければ止まる | |
 | `sampling_design.selection_record`、`rationale` | 空なら止まる | 乱数の種、道具、日付の中身 |
-| 標本の CSV の `inclusion` 列 (任意) | 全ての単位で n_h / N_h と一致するか。合わなければ止まる | 列が無ければ確かめていないと書く |
-| 標本の CSV の `unit_id` | 重複は止まる (非復元) | |
+| 標本の CSV の `inclusion` 列 (任意) | (0, 1] の有限の数か。書かれた単位で n_h / N_h と一致するか。合わなければ止まる | 一部の単位にしか無ければ `partial` とし、書かれていない単位の数を `unverified` に書く。列が無ければ確かめていないと書く |
+| 標本の CSV の `unit_id` | 重複は止まる (非復元) | 単位が母集団に属するか (地図にあり、除いた単位でないか) は確かめない。常に `unverified` に書く |
+| 標本の地図のクラス | `map_class` があれば層と照合する | 地図のラスタのその単位の値とは照合しない。常に `unverified` に書く |
 | 標本の CSV の `map_class` (任意) | 層と違えば止まる | |
 | 標本の CSV の `reference` | 空、定義に無いクラスは止まる。無回答の調整はしない | 取れなかった単位の数は `sampling_design.deviations` に書く |
 | 層ごとの単位の数 | 標本の数が超えたら止まる。地図のラスタがあれば、数えた数と一致するか | ラスタが無ければ、宣言した数 |

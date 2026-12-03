@@ -61,7 +61,11 @@ def write(tmp, counts, units, unit_area=1.0, unit="ha", codes=None, rows=None, e
 
 def run(tmp, spec, out="out"):
     code = ae.main([str(spec), "--out-dir", str(tmp / out)])
-    return code, json.loads((tmp / out / "report.json").read_text(encoding="utf-8"))
+    return code, json.loads((tmp / out / "report.json").read_text(encoding="utf-8"), parse_constant=no_constant)
+
+
+def no_constant(name):
+    raise AssertionError(f"{name} in report.json: not standard JSON")
 
 
 def by_class(rep, key="areas"):
@@ -153,9 +157,12 @@ def test_one_unit_in_a_stratum_leaves_the_variance_unestimated(tmp_path):
     assert code == 3 and rep["status"] == "estimated_with_gaps"
     assert a["error_adjusted_area_estimate"] == pytest.approx(15 * (10 / 15 * 1 / 6 + 5 / 15))
     assert a["se"] is None and a["ci_lower"] is None and "stratum 1" in a["not_estimable"]
-    # one unit in a stratum of one unit is a census, not a gap
-    code, _ = run(tmp_path, write(tmp_path, [[5, 1], [0, 1]], [10, 1]), out="census1")
-    assert code == 0
+    # one unit in a stratum of one unit is a census, not a gap: every area has its SE and interval. (Producer's
+    # accuracy of class 0 is 1, so its linearized variance is 0 without being certain: no interval, exit 3.)
+    code, rep = run(tmp_path, write(tmp_path, [[5, 1], [0, 1]], [10, 1]), out="census1")
+    assert code == 3 and rep["not_estimable"] == []
+    assert all(r["se"] is not None and r["ci_lower"] is not None for r in rep["areas"])
+    assert by_class(rep["accuracy"], "producers")["0"]["zero_variance_reason"] == "ratio_linearization_degenerate"
 
 
 def test_an_unsampled_stratum_is_not_area_zero(tmp_path):
@@ -260,7 +267,7 @@ def test_refusals(tmp_path, case):
     code, rep = run(tmp_path, spec)
     assert code == 1 and rep["status"] == "refused", rep.get("status")
     assert c["why"] in " ".join(rep["errors"]), rep["errors"]
-    assert not (tmp_path / "out" / "areas.csv").exists()
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["report.json"]
 
 
 def test_an_existing_output_is_not_overwritten(tmp_path):
@@ -336,7 +343,7 @@ def test_units_counted_from_an_equal_area_raster(tmp_path):
     assert code == 0, rep.get("errors")
     assert [s["units"] for s in rep["strata"]] == [30, 10]
     assert by_class(rep)["1"]["mapped_area"] == 9000 and rep["population"]["excluded_units"] == 8
-    assert rep["assessment_unit"]["areal_scale_max_deviation"] < 1e-9
+    assert rep["assessment_unit"]["areal_scale_diagnostic"]["observed_max_abs_deviation"] < 1e-9
 
 
 def test_raster_refusals(tmp_path):
@@ -364,9 +371,10 @@ def test_raster_refusals(tmp_path):
 def test_a_conformal_projection_with_a_checked_bound(tmp_path):
     code, rep = run(tmp_path, raster_spec(tmp_path, *UTM54, method="bounded_scale_error", bound=0.002))
     assert code == 0, rep.get("errors")
-    dev = rep["assessment_unit"]["areal_scale_max_deviation"]
+    diag = rep["assessment_unit"]["areal_scale_diagnostic"]
+    dev = diag["observed_max_abs_deviation"]
     assert 4e-4 < dev < 1e-3                         # UTM 54N, 110 km west of the central meridian: k^2 - 1
-    assert "sampled" in rep["assessment_unit"]["areal_scale_check"]
+    assert diag["points"] == 25 and diag["whole_extent_bound_proven"] is False and diag["allowed_deviation"] == 0.002
 
 
 def test_a_code_of_the_raster_outside_the_classes(tmp_path):
@@ -388,3 +396,229 @@ def test_producers_accuracy_is_only_approximate_in_small_samples():
     v = np.array([e["var_pa"][1] for e in ests])
     assert pa.mean() == pytest.approx(0.6522, abs=1e-4) and v.mean() / pa.var() == pytest.approx(0.4754, abs=1e-3)
     assert int(np.isnan([e["pa"][0] for e in ests]).sum()) == 4      # no reference unit of class 0 in 4 samples
+
+
+# ---- RS-09-fix: undefined results, input checks, raster NoData and masks, output safety ----
+
+def test_an_unsampled_stratum_has_null_proportions_not_zeros(tmp_path):
+    # stratum 2 has 10 units and no sample unit; stratum 3 has no units at all (a class the map does not hold)
+    code, rep = run(tmp_path, write(tmp_path, [[5, 1, 0, 0], [1, 5, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+                                    [50, 40, 10, 0]))
+    m = rep["error_matrix_area_proportions"]
+    assert code == 4 and m["estimable"] is False
+    assert m["matrix"][2] == [None] * 4 and m["matrix"][3] == [0, 0, 0, 0]
+    assert m["row_status"] == ["estimated", "estimated", "unsampled", "no_units"]
+    assert not (tmp_path / "out" / "matrix_proportions.csv").exists() and "accuracy" not in rep
+
+
+def acc(rep, measure, cls=None):
+    if measure == "overall":
+        return rep["accuracy"]["overall"]
+    return by_class(rep["accuracy"], measure)[cls]
+
+
+def test_zero_variance_of_accuracy_has_a_reason_and_no_point_interval(tmp_path):
+    # class 0: every reference-0 unit is in stratum 0, so P_0 = 1 and the linearized variance drops the stratum 0
+    # term (weight (1 - P)^2 = 0) although user's accuracy there is 0.8: a degenerate linearization, not certainty
+    code, rep = run(tmp_path, write(tmp_path, [[8, 2], [0, 10]], [100, 50]))
+    pa0 = acc(rep, "producers", "0")
+    assert code == 3 and pa0["estimate"] == 1 and pa0["se"] == 0
+    assert pa0["zero_variance_reason"] == "ratio_linearization_degenerate" and pa0["ci_lower"] is None
+    ua1 = acc(rep, "users", "1")                       # 10 of 10 correct in a stratum of 50: no variation seen
+    assert ua1["se"] == 0 and ua1["zero_variance_reason"] == "no_variation_in_sample" and ua1["ci_upper"] is None
+    assert acc(rep, "users", "0")["zero_variance_reason"] is None and acc(rep, "users", "0")["ci_lower"] is not None
+    # overall accuracy with every sample unit correct
+    code, rep = run(tmp_path, write(tmp_path, [[5, 0], [0, 5]], [20, 20]), out="diag")
+    o = acc(rep, "overall")
+    assert code == 3 and o["se"] == 0 and o["zero_variance_reason"] == "no_variation_in_sample"
+    assert o["ci_lower"] is None and o["reason"]
+    # every stratum a census: a point interval is the population value
+    code, rep = run(tmp_path, write(tmp_path, [[3, 1], [1, 4]], [4, 5]), out="census")
+    assert code == 0
+    for item in [acc(rep, "overall"), acc(rep, "users", "1"), acc(rep, "producers", "1")]:
+        assert item["zero_variance_reason"] == "census" and item["ci_lower"] == item["ci_upper"] == item["estimate"]
+
+
+def test_the_scale_diagnostic_is_not_a_proof(tmp_path):
+    code, rep = run(tmp_path, raster_spec(tmp_path, *UTM54, method="bounded_scale_error", bound=0.002))
+    d = rep["assessment_unit"]["areal_scale_diagnostic"]
+    assert code == 0 and d["layout"].startswith("5 x 5") and d["whole_extent_bound_proven"] is False
+    chk = [c for c in rep["assumption_checks"] if c["assumption"] == "equal-area units"][0]
+    assert chk["result"] == "passed_at_diagnostic_points"
+    assert any("not in the sampling variance" in n for n in rep["unverified"])
+    # without a raster, a stated bound is recorded and not verified
+    (tmp_path / "nr").mkdir()
+    spec = write(tmp_path / "nr", [[9, 1], [2, 8]], [80, 20], edits=[
+        ("assessment_unit.area_method", "bounded_scale_error"), ("assessment_unit.crs", "EPSG:32654"),
+        ("assessment_unit.max_relative_area_error", 0.001)])
+    code, rep = run(tmp_path / "nr", spec)
+    chk = [c for c in rep["assumption_checks"] if c["assumption"] == "equal-area units"][0]
+    assert code == 0 and chk["result"] == "not_verified" and "areal_scale_diagnostic" not in rep["assessment_unit"]
+
+
+def make_raster(tmp, values, nodata=255, mask=None, bands=1, dtype="uint8", crs=EASE[0], origin=EASE[1]):
+    import rasterio
+    from rasterio.transform import from_origin
+    v = np.asarray(values)
+    with rasterio.Env(GDAL_TIFF_INTERNAL_MASK=True):
+        with rasterio.open(tmp / "map.tif", "w", driver="GTiff", width=v.shape[1], height=v.shape[0], count=bands,
+                           dtype=dtype, crs=crs, transform=from_origin(*origin, 30, 30), nodata=nodata) as d:
+            for b in range(1, bands + 1):
+                d.write(v.astype(dtype), b)
+            if mask is not None:
+                d.write_mask(np.where(mask, 0, 255).astype("uint8"))
+    return str(tmp / "map.tif")
+
+
+def base_grid():
+    v = np.zeros((6, 8))
+    v[:2, :5] = 1
+    v[5, :] = 255
+    return v
+
+
+def raster_run(tmp, path, excluded, spec_nodata="255", rows=None):
+    au = {"type": "pixel", "area": 900, "area_unit": "m2", "area_method": "equal_area_projection", "crs": EASE[0],
+          "rationale": "test"}
+    spec = write(tmp, None, [30, 10], unit_area=900, unit="m2", rows=rows or base_rows(), edits=[
+        ("map.raster", path), ("map.nodata", spec_nodata), ("assessment_unit", au),
+        ("population.excluded", [{"what": "NoData and masked", "units": excluded, "rationale": "test"}])])
+    s = json.loads(spec.read_text(encoding="utf-8"))
+    for st in s["strata"]:
+        st.pop("units", None)
+        st.pop("area", None)
+    spec.write_text(json.dumps(s), encoding="utf-8")
+    return run(tmp, spec)
+
+
+def test_an_internal_mask_and_nodata_are_counted_once(tmp_path):
+    mask = np.zeros((6, 8), bool)
+    mask[5, :4] = True                                  # 4 NoData pixels also masked
+    mask[4, :3] = True                                  # 3 class-0 pixels masked
+    path = make_raster(tmp_path, base_grid(), mask=mask)
+    code, rep = raster_run(tmp_path, path, excluded=11)
+    assert code == 0, rep.get("errors")
+    px = rep["population"]["raster_pixels"]
+    assert px == {"total": 48, "population_units": 37, "excluded_units": 11, "nodata_value": 8, "masked": 7,
+                  "nodata_value_and_masked": 4}
+    assert [s["units"] for s in rep["strata"]] == [27, 10]
+    d2 = tmp_path / "twice"
+    d2.mkdir()
+    code, rep = raster_run(d2, make_raster(d2, base_grid(), mask=mask), excluded=15)    # 8 + 7, counted twice
+    assert code == 1 and "excluded" in " ".join(rep["errors"])
+
+
+def test_raster_nodata_and_values_that_are_not_codes(tmp_path):
+    cases = {
+        "spec NoData, raster none": (dict(nodata=None), "255", "differs from the raster's NoData"),
+        "raster NoData, spec none": (dict(), None, "declares NoData"),
+        "different NoData": (dict(nodata=254), "255", "differs from the raster's NoData"),
+        "two bands": (dict(bands=2), "255", "band"),
+        "non-finite": (dict(dtype="float32", nodata=255, values="nan"), "255", "non-finite"),
+        "fraction": (dict(dtype="float32", nodata=255, values="half"), "255", "integer"),
+    }
+    for i, (name, (kw, spec_nd, why)) in enumerate(cases.items()):
+        d = tmp_path / str(i)
+        d.mkdir()
+        v = base_grid()
+        if kw.pop("values", None) == "nan":
+            v[3, 3] = np.nan
+        elif name == "fraction":
+            v[3, 3] = 0.5
+        code, rep = raster_run(d, make_raster(d, v, **kw), excluded=8, spec_nodata=spec_nd)
+        assert code == 1 and why in " ".join(rep["errors"]), (name, rep["errors"])
+
+
+def test_what_is_not_checked_about_the_sample_is_said(tmp_path):
+    code, rep = run(tmp_path, write(tmp_path, [[9, 1], [2, 8]], [80, 20]))
+    u = " ".join(rep["unverified"])
+    assert "unit_id" in u and "map class" in u
+    # with only some inclusion probabilities filled in, the check is partial, not passed
+    rows = [{"unit_id": f"a{i}", "stratum": "0", "reference": str(int(i == 0)), "inclusion": 4 / 80 if i else ""}
+            for i in range(4)] + [{"unit_id": f"b{i}", "stratum": "1", "reference": str(int(i != 0)),
+                                   "inclusion": 4 / 20} for i in range(4)]
+    code, rep = run(tmp_path, write(tmp_path, None, [80, 20], rows=rows), out="partial")
+    chk = [c for c in rep["assumption_checks"] if c["assumption"] == "SRSWOR within strata"][0]
+    assert code == 0 and chk["result"] == "partial" and "7 of 8" in chk["check"]
+
+
+NUMERIC = {
+    "unit area 0": ([("assessment_unit.area", 0)], "assessment_unit.area must be"),
+    "negative unit area": ([("assessment_unit.area", -1)], "assessment_unit.area must be"),
+    "no units at all": ([("strata.0.units", 0), ("strata.0.area", 0), ("strata.1.units", 0), ("strata.1.area", 0)],
+                        "no units"),
+    "duplicate stratum": ([("strata", [{"code": "0", "units": 80, "area": 80}, {"code": "0", "units": 80, "area": 80},
+                                       {"code": "1", "units": 20, "area": 20}])], "duplicate"),
+    "negative excluded": ([("population.excluded", [{"what": "x", "units": -3, "rationale": "x"}])], "excluded"),
+    "fractional excluded": ([("population.excluded", [{"what": "x", "units": 2.5, "rationale": "x"}])], "excluded"),
+    "bound negative": ([("assessment_unit.area_method", "bounded_scale_error"), ("assessment_unit.crs", "EPSG:32654"),
+                        ("assessment_unit.max_relative_area_error", -0.1)], "max_relative_area_error"),
+    "bound 1 or more": ([("assessment_unit.area_method", "bounded_scale_error"),
+                         ("assessment_unit.crs", "EPSG:32654"), ("assessment_unit.max_relative_area_error", 1.5)],
+                        "max_relative_area_error"),
+    "bound boolean": ([("assessment_unit.area_method", "bounded_scale_error"), ("assessment_unit.crs", "EPSG:32654"),
+                       ("assessment_unit.max_relative_area_error", True)], "max_relative_area_error"),
+}
+
+
+@pytest.mark.parametrize("case", sorted(NUMERIC))
+def test_numeric_refusals(tmp_path, case):
+    edits, why = NUMERIC[case]
+    code, rep = run(tmp_path, write(tmp_path, [[9, 1], [2, 8]], [80, 20], edits=edits))
+    assert code == 1 and why in " ".join(rep["errors"]), rep["errors"]
+
+
+@pytest.mark.parametrize("text", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_non_finite_numbers_in_the_spec(tmp_path, text):
+    spec = write(tmp_path, [[9, 1], [2, 8]], [80, 20], edits=[("confidence_level", 0.123456)])
+    spec.write_text(spec.read_text(encoding="utf-8").replace("0.123456", text), encoding="utf-8")
+    code, rep = run(tmp_path, spec)
+    assert code == 1 and "non-finite" in " ".join(rep["errors"]), rep["errors"]
+    spec = write(tmp_path, [[9, 1], [2, 8]], [80, 20], edits=[("assessment_unit.area", 0.123456)], name="s2.json")
+    spec.write_text(spec.read_text(encoding="utf-8").replace("0.123456", text), encoding="utf-8")
+    code, rep = run(tmp_path, spec, out="o2")
+    assert code == 1 and "non-finite" in " ".join(rep["errors"]), rep["errors"]
+
+
+@pytest.mark.parametrize("bad", ["0", "1.5", "-0.2", "abc", "nan", "inf"])
+def test_invalid_inclusion_probabilities(tmp_path, bad):
+    rows = [{"unit_id": f"u{i}", "stratum": str(i % 2), "reference": str((i + (i in (2, 5))) % 2),
+             "inclusion": bad if i == 0 else (4 / 80 if i % 2 == 0 else 4 / 20)} for i in range(8)]
+    code, rep = run(tmp_path, write(tmp_path, None, [80, 20], rows=rows))
+    assert code == 1 and "inclusion must be a number in (0, 1]" in " ".join(rep["errors"]), rep["errors"]
+
+
+def test_counts_must_be_finite(tmp_path):
+    s = json.loads(OLOF.read_text(encoding="utf-8"))
+    s["samples"]["counts"][0][0] = 1e999
+    (tmp_path / "o.json").write_text(json.dumps(s), encoding="utf-8")
+    code, rep = run(tmp_path, tmp_path / "o.json")
+    assert code == 1 and "non-finite" in " ".join(rep["errors"]), rep["errors"]
+
+
+def test_the_output_must_be_a_new_directory(tmp_path):
+    spec = write(tmp_path, [[9, 1], [2, 8]], [80, 20])
+    (tmp_path / "empty").mkdir()
+    assert ae.main([str(spec), "--out-dir", str(tmp_path / "empty")]) == 1
+    assert list((tmp_path / "empty").iterdir()) == []
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()}
+    assert ae.main([str(spec), "--out-dir", str(tmp_path)]) == 1          # the folder of the inputs
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()} == before
+    assert ae.main([str(spec), "--out-dir", str(spec)]) == 1               # the spec itself
+    assert spec.read_bytes() == before["spec.json"]
+
+
+def test_a_failure_late_in_the_run_leaves_only_the_refusal(tmp_path):
+    # the counts are read (a matrix could be written) before n_h > N_h is found
+    code, rep = run(tmp_path, write(tmp_path, [[9, 1], [2, 8]], [80, 5]))
+    assert code == 1 and sorted(p.name for p in (tmp_path / "out").iterdir()) == ["report.json"]
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".out")]
+
+
+def test_an_unexpected_failure_after_the_estimates_leaves_no_table(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("late failure")
+    monkeypatch.setattr(ae, "accuracy", boom)            # fails after the matrices are ready to be written
+    code, rep = run(tmp_path, write(tmp_path, [[9, 1], [2, 8]], [80, 20]))
+    assert code == 1 and rep["status"] == "refused" and "late failure" in " ".join(rep["errors"])
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["report.json"]

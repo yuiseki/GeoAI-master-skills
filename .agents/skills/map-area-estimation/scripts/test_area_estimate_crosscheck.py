@@ -210,7 +210,7 @@ def test_real_worldcover_mapped_area_only(tmp_path):
     a = by_class(rep)
     summary = {"pixels_degree_grid": int(v.size), "nodata_degree_grid": int((v == 0).sum()),
                "projected": {"shape": [h2, w2], "excluded_units": rep["population"]["excluded_units"],
-                             "areal_scale_max_deviation": rep["assessment_unit"]["areal_scale_max_deviation"]},
+                             "areal_scale_diagnostic": rep["assessment_unit"]["areal_scale_diagnostic"]},
                "class_km2": {c: {"mapped_laea": round(a[c]["mapped_area"] / 1e6, 4),
                                  "ellipsoidal_degree_grid": round(ell.get(c, 0) / 1e6, 4)}
                              for c in CODES if a[c]["mapped_area"] or ell.get(c)},
