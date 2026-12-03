@@ -261,6 +261,7 @@
     - [x] `references/tools.md`: pyflwdir、whitebox_workflows、旧 WhiteboxTools の比較
     - [ ] 市街地の DTM (DEM5A など) での流域と HAND の確認
     - [ ] D∞ や MFD の流向、窪地を削る方法 (breach)、川の焼き込み
+    - [x] `references/terrain.md`: 傾斜 (度と %)、方位、区域の急な割合、標高帯、格子と単位の診断と誤りの切り分け (terrain.py)、gdaldem との照合、実データ (AW3D30 の箱根)
   - [x] `spatial-feature-engineering`: 半径内の数、最寄りまでの距離などの空間特徴量を作る
     - [x] 時系列のラグ、移動平均、累積の特徴量を、各行の時点より前のデータだけから作る (lag_features.py)
     - [x] 分母の小さい割合を全体の割合の方へ縮める (shrink_rates.py)

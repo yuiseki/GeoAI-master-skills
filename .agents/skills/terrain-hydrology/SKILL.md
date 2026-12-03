@@ -1,16 +1,36 @@
 ---
 name: terrain-hydrology
-description: 標高のラスタ (DEM) から、窪地の処理、流向 (D8)、集水面積、流出点 (ダム、観測所、河口) の流域界、河道網、HAND (最寄りの川からの高さ) を求める。流域を分析の単位にするとき、浸水の分析に地形の特徴量を作るとき、公表された集水面積と突き合わせるときに使う。雨から流量への変換 (流出の計算)、水位や氾濫の計算、確率雨量は扱わない。
+description: 標高のラスタ (DEM) の格子と単位を診断し、傾斜 (度と % を区別)、斜面方位、区域ごとの急な割合と標高、標高帯の面積を求める。窪地の処理、流向 (D8)、集水面積、流出点 (ダム、観測所、河口) の流域界、河道網、HAND (最寄りの川からの高さ) を求める。流域を分析の単位にするとき、浸水の分析に地形の特徴量を作るとき、公表された集水面積と突き合わせるときに使う。雨から流量への変換 (流出の計算)、水位や氾濫の計算、確率雨量は扱わない。
 ---
 
 # terrain-hydrology
 
 雨が地表をどう流れて、どこに集まるかを、標高だけから決める。答えは、DEM の種類と範囲、窪地の扱い、流向の規則、流出点の置き方で変わる。どれも黙って違う答えを出すので、決めたことと数えたことを書く。
 
-このスキルが答えるのは、「この DEM の上で、各セルの水はどちらへ流れ、どれだけの面積から水が集まり、ある点に集まる流域はどこか、各セルは最寄りの川から何 m 高いか」まで。降った雨が何時間後に何 m³/s 流れるか (流出)、川の水位、氾濫の広がり、何年に一度の雨かは、このスキルの外。
+このスキルが答えるのは、「この DEM の上で、どこがどれだけ急で、どちらを向き、区域の中に急な所や高い所がどれだけあるか」と、「各セルの水はどちらへ流れ、どれだけの面積から水が集まり、ある点に集まる流域はどこか、各セルは最寄りの川から何 m 高いか」まで。降った雨が何時間後に何 m³/s 流れるか (流出)、川の水位、氾濫の広がり、何年に一度の雨かは、このスキルの外。
+
+## すぐ使う
+
+- 使う依頼: 傾斜 (度か %)、斜面方位、区域ごとの急な所の割合、標高帯ごとの面積、DEM の格子と単位の診断、おかしな地形の結果の原因の切り分け (`scripts/terrain.py`)。流向、集水面積、流域、河道、HAND (`scripts/hydro.py`)。
+- 使わない依頼: 雨から流量への変換、水位や氾濫の計算、地形の分類 (尾根と谷の型)、画像の位置合わせ。
+- 入力: 1 つの帯の DEM の GeoTIFF。区域は CRS の付いた GeoPackage や GeoJSON。
+- 実行 (地形):
+
+  ```sh
+  uvx --with numpy --with rasterio --with pyproj --with geopandas --with pyogrio python scripts/terrain.py \
+    diagnose tmp/dem.tif --z-unit m --out tmp/dem_diagnose.json
+  uvx --with numpy --with rasterio --with pyproj --with geopandas --with pyogrio python scripts/terrain.py \
+    zonal tmp/dem_utm.tif tmp/towns.gpkg --zone-id code --z-unit m --threshold 30 --threshold-unit degree \
+    --comparison gt --out tmp/steep_share.csv
+  ```
+
+- 必ず決める引数: 標高の単位 (`--z-unit`)、傾斜の単位 (`--unit degree|percent`)、閾値の単位と比べ方 (`--threshold-unit`、`--comparison gt|ge`)、経緯度の DEM なら再投影の CRS と解像度と方法 (`prepare --dst-crs --resolution --resampling`)。
+- 出力: GeoTIFF (float32、NoData は NaN) か CSV と、報告の JSON (格子、尺度、選んだ単位と規則、セルの会計、版)。
+- 成否: 終了コード 0 で書けた。1 は中断で、報告の `errors` に原因と直し方 (経緯度の格子、単位、歪み、回転)。経緯度のまま傾斜を出す回避はしない。
 
 | reference | 読むとき | 中身 |
 |---|---|---|
+| [terrain](references/terrain.md) | 傾斜、方位、急な割合、標高帯を求めるとき、地形の結果がおかしいとき | 定義 (Horn、度と %、方位、画素の中心の規則)、格子と単位の検査、誤った結果の原因の切り分け、既知解、gdaldem との照合、実データ (箱根の急な割合) |
 | [pitfalls](references/pitfalls.md) | DEM を切り出す前、いつも (手順 1〜6 の前) | 落とし穴と罠。DSM と DTM、範囲の端で切れる流域、閉じた盆地、流向の規則、流出点の寄せ方、CRS、pyflwdir と whitebox の罠 |
 | [validation](references/validation.md) | 結果を公表値や別の道具と照合するとき (手順 8 の前) | 答えの分かる合成の地形、壊すと落ちることの確認、whitebox との照合、相模川の 3 ダムの集水面積との照合、メモリと時間 |
 | [tools](references/tools.md) | 使う道具 (pyflwdir、Whitebox) を選ぶとき、入れるとき | pyflwdir、Whitebox Workflows (whitebox_next_gen)、旧 WhiteboxTools のライセンス、版、呼び方、選んだ理由 |
@@ -36,6 +56,13 @@ uvx --python 3.12 --with pyflwdir --with numpy --with rasterio --with pyproj pyt
 出力は 5 band の GeoTIFF (float32、NoData は NaN): 1 集水面積 (km²)、2 D8 の向き (pyflwdir の符号: 1 東、2 南東、4 南、8 南西、16 西、32 北西、64 北、128 北東、0 流出口と sink)、3 川 (1 か 0)、4 HAND (m)、5 窪地を埋めた DEM (m)。3 と 4 は `--stream-km2` を付けたときだけ。流出点の結果は `OUT.points.csv` (id、x、y、row、col、snapped、snap_m、upstream_km2、catchment_km2、catchment_cells、edge_cells)。流出点が入れ子 (ダムの上流のダム) なら、それぞれが自分の流域の全体を持つ (重なる)。
 
 テストは `uvx --python 3.12 --with pyflwdir --with numpy --with rasterio --with pyproj --with pytest pytest scripts/test_hydro.py`。窪地を通って全セルが出口に集まること、窪地が下流の隣の高さまで埋まること、最急降下と pyflwdir の向きの違い、平らな湖が回らずに流れ出ること、閉じた盆地を sink にしても範囲の端が流出口のまま残ること、尾根で分かれた 2 つの谷、尾根に囲まれた流域のセル数と端の警告、最寄りの川のセルに寄せること、寄せる先の無い点、HAND が谷の横で 1 セルあたり 1 m になること、NoData、CRS の検査 (CRS 無し、経緯度、Web メルカトル、フィート)、コマンドの出力を確かめている。対角の距離で割らない、最大の集水面積に寄せる、端の警告を外す、尺度の検査を外す、sink を渡すとき端を外す、最急降下を外す、のそれぞれで落ちることを確かめてある。
+
+地形のテストは次のとおり (照合は gdaldem と、shapely の画素の中心の判定、numpy.histogram。`GEOAI_REALDATA=1` で AW3D30 の箱根と行政区域)。
+
+```sh
+uvx --with numpy --with rasterio --with pyproj --with shapely --with geopandas --with pyogrio --with pandas --with pytest pytest -q scripts/test_terrain.py
+uvx --with numpy --with rasterio --with pyproj --with shapely --with geopandas --with pyogrio --with pandas --with pytest pytest -q -s scripts/test_terrain_crosscheck.py
+```
 
 外部の実装との照合は `uvx --python 3.12 --with pyflwdir --with numpy --with rasterio --with pyproj --with whitebox_workflows --with geopandas --with pytest pytest scripts/test_hydro_crosscheck.py`。`GEOAI_REALDATA=1` を付けると、AW3D30 で相模川の 3 ダムの集水面積を国土交通省の値と比べる (結果は [validation](references/validation.md))。
 
