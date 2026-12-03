@@ -64,6 +64,10 @@ whitebox_workflows 2.0.6 の `d8_flow_accum` に、`d8_pointer` の出力 (int16
 - `watershed` の流出点はベクタで、CRS が要る。GeoPackage は通り、ラスタは `Unknown or unsupported vector format`、GeoJSON の `crs` メンバーは読まれず `pour_points vector has no CRS metadata` で止まった。
 - 有償の拡張があり、`describe_tool(..., include_locked=True)` でロックされたツールも見える。このスキルで使う関数は、ライセンスキーなし (`license_type()` は `WbW`) で動いた。
 
+### whitebox_workflows: downslope_flowpath_length が自分の向きを拒む
+
+whitebox_workflows 2.0.6 の `hydrology.downslope_flowpath_length` は、同じ版の `d8_pointer` が書いた向きのラスタ (int16、値 0、2、8、32、128) を渡しても、`pointer raster contains unexpected values` で止まった。パスでも Raster のオブジェクトでも同じ。流路長の照合には `longest_flowpath` (DEM と流域のラスタを渡す) を使った。`test_hydro_crosscheck.py` に罠として固定してある。
+
 ### 旧 WhiteboxTools の Python パッケージ (whitebox) は使わない
 
 PyPI の `whitebox` 2.3.6 は、初めて使うときに WhiteboxTools の本体を zip で取りに行く。取得先は whiteboxgeo.com か、第三者の GitHub リポジトリの `raw/master` で、版が固定されず、チェックサムの照合も無い (`download_wbt.py` を読んだ、2026-11-06)。同じコマンドで同じ本体が入る保証が無い。

@@ -4,11 +4,15 @@ Depressions are filled (priority flood, Wang and Liu 2006, as implemented in pyf
 taken on the filled surface, so every valid cell drains to the edge of the valid data. Upstream area is the area of
 all cells whose flow path passes through a cell, the cell itself included.
 
-Pour points (dams, gauges, outlets) are moved to a stream cell before their catchments are taken: among the cells
-within --snap-m whose upstream area is at least --snap-min-km2, the nearest one (ties: the larger upstream area).
-Taking the cell of largest upstream area within the radius instead would jump downstream of a dam or a confluence
-and add the area below it; that rule is not offered. A point with no such cell is reported as not snapped and gets
-no catchment, rather than a catchment from where it lies.
+Pour points (dams, gauges, outlets) are moved to a stream cell before their catchments are taken, by one of two
+rules (--snap-rule):
+    nearest-above-min (the default): among the cells within --snap-m whose upstream area is at least --snap-min-km2,
+        the nearest one (ties: the larger upstream area).
+    max-upstream-within-radius: the cell of largest upstream area within --snap-m (ties: the nearest, then the
+        first in row order). It can jump downstream of a dam or a confluence and add the area below it; use it only
+        when the task defines the snap that way, and read snap_m and upstream_km2.
+A point with no such cell is reported as not snapped and gets no catchment, rather than a catchment from where it
+lies.
 
 Closed basins (a lake with no surface outlet) are filled over and spill into a neighbour unless they are given as
 --sinks: then their depressions drain to them, and the area they drain is printed.
@@ -27,7 +31,15 @@ Output: one GeoTIFF with float32 bands, NoData NaN:
     4 HAND (m above the stream cell the flow path first reaches, on the filled DEM); NaN without --stream-km2
     5 filled DEM (m)
 and, with --points, OUT.points.csv: id, x, y, row, col, snapped, snap_m, upstream_km2, catchment_km2,
-catchment_cells, edge_cells (catchment cells on the raster edge or next to NoData; > 0 means it may be cut).
+catchment_cells, edge_cells (catchment cells on the raster edge or next to NoData; > 0 means it may be cut), snap_rule.
+
+With --catchment-dir (a new directory), each snapped point also gets ID_mask.tif (uint8, 1 in the catchment),
+ID_catchment.gpkg (the catchment as one polygon; its area must equal the cells'), ID_longest_flow_path.gpkg (the
+line from the source, the catchment cell farthest from the pour point along the D8 directions, to the pour point)
+and, with --band-width, ID_hypsometry.csv (area by elevation band of the unfilled DEM, [min, max)). The points CSV
+then adds polygon_km2, longest_flow_path_km, source_row, source_col, source_x, source_y. Flow lengths count dx for
+east and west steps, dy for north and south and sqrt(dx^2 + dy^2) for diagonal ones. The flow directions are
+checked to have no cycle before any length is taken.
 
 Usage:
     uvx --python 3.12 --with pyflwdir --with numpy --with rasterio --with pyproj python hydro.py DEM.tif --out OUT.tif \\
@@ -38,6 +50,7 @@ Usage:
 import argparse
 import csv
 import math
+from pathlib import Path
 import sys
 
 import numpy as np
@@ -69,7 +82,7 @@ def grid_checks(crs, transform, shape, max_scale_error):
     worst = 0.0
     for r in (0.5, h / 2, h - 0.5):
         for col in (0.5, w / 2, w - 0.5):
-            x, y = transform * (col, r)
+            x, y = transform @ (col, r)
             lon, lat = to_ll.transform(x, y)
             worst = max(worst, abs(proj.get_factors(lon, lat).areal_scale - 1))
     if worst > max_scale_error:
@@ -151,6 +164,125 @@ def snap(upa, row, col, radius_cells, min_area):
     return None if best is None else (best[1], best[2], best[3])
 
 
+def snap_max(upa, row, col, radius_cells):
+    """The cell of largest upstream area within radius_cells (Euclidean, in cells); ties go to the nearest, then to
+    the first in row order. Returns (row, col, distance in cells) or None."""
+    h, w = upa.shape
+    best = None
+    rad = int(math.floor(radius_cells))
+    for dr in range(-rad, rad + 1):
+        for dc in range(-rad, rad + 1):
+            r, c = row + dr, col + dc
+            d = math.hypot(dr, dc)
+            if d > radius_cells or not (0 <= r < h and 0 <= c < w) or not np.isfinite(upa[r, c]):
+                continue
+            key = (-upa[r, c], d)
+            if best is None or key < best[0]:
+                best = (key, r, c, d)
+    return None if best is None else (best[1], best[2], best[3])
+
+
+D8_STEP = {1: (0, 1), 2: (1, 1), 4: (1, 0), 8: (1, -1), 16: (0, -1), 32: (-1, -1), 64: (-1, 0), 128: (-1, 1)}
+
+
+def downstream_index(d8, valid):
+    """Flat index of each cell's downstream cell; a pit, an outlet or an invalid cell points to itself."""
+    h, w = d8.shape
+    idx = np.arange(h * w)
+    ds = idx.copy()
+    for code, (dr, dc) in D8_STEP.items():
+        sel = (d8.ravel() == code) & valid.ravel()
+        r, c = np.divmod(idx[sel], w)
+        r2, c2 = r + dr, c + dc
+        ok = (r2 >= 0) & (r2 < h) & (c2 >= 0) & (c2 < w)
+        ds[idx[sel][ok]] = r2[ok] * w + c2[ok]
+    return ds
+
+
+def cycle_problems(ds, valid, d8):
+    """Every chain of downstream steps must end at a cell that points to itself; a cycle never does."""
+    nxt = ds.copy()
+    for _ in range(int(math.ceil(math.log2(max(len(ds), 2)))) + 2):
+        nxt = nxt[nxt]
+    end_self = ds[nxt] == nxt
+    bad = valid.ravel() & ~end_self
+    if bad.any():
+        return [f"{int(bad.sum())} valid cells are on or lead into a cycle of flow directions (e.g. flat index "
+                f"{int(np.flatnonzero(bad)[0])})"]
+    return []
+
+
+def flow_lengths(ds, basin, outlet, dx, dy, shape):
+    """Flow length (m) from each basin cell down to the outlet along the D8 steps, by pointer jumping."""
+    h, w = shape
+    idx = np.arange(h * w)
+    r, c = np.divmod(idx, w)
+    r2, c2 = np.divmod(ds, w)
+    step = np.where(ds == idx, 0.0, np.hypot((c2 - c) * dx, (r2 - r) * dy))
+    d, nxt = step.copy(), ds.copy()
+    for _ in range(int(math.ceil(math.log2(max(len(ds), 2)))) + 2):
+        d = d + d[nxt]
+        nxt = nxt[nxt]
+    length = np.where(basin, d - d[outlet], np.nan)
+    return length, step
+
+
+def trace(ds, start, outlet):
+    """The cells from start down to outlet; stops with an error if the outlet is not reached."""
+    path = [start]
+    while path[-1] != outlet:
+        n = int(ds[path[-1]])
+        if n == path[-1] or len(path) > len(ds):
+            raise RuntimeError(f"the flow from {start} does not reach the pour point {outlet}")
+        path.append(n)
+    return path
+
+
+def write_catchment(cdir, pid, basin, z, valid, transform, crs, outlet, ds, band_width, band_origin):
+    """Mask, polygon, longest flow path and hypsometry of one catchment; returns the values for the points CSV."""
+    import geopandas as gpd
+    from rasterio.features import shapes
+    from shapely.geometry import LineString, shape
+    from shapely.ops import unary_union
+    h, w = basin.shape
+    dx, dy = abs(transform.a), abs(transform.e)
+    cell = dx * dy
+    m = basin.astype("uint8")
+    with rasterio.open(cdir / f"{pid}_mask.tif", "w", driver="GTiff", width=w, height=h, count=1, dtype="uint8",
+                       crs=crs, transform=transform, compress="deflate") as d:
+        d.write(m, 1)
+    poly = unary_union([shape(g) for g, v in shapes(m, mask=m == 1, transform=transform) if v == 1])
+    if abs(poly.area - basin.sum() * cell) > 1e-6 * max(poly.area, 1.0):
+        sys.exit(f"point {pid}: the polygon's area {poly.area} is not the cells' {basin.sum() * cell}")
+    gpd.GeoDataFrame({"id": [pid], "area_km2": [poly.area / 1e6]}, geometry=[poly], crs=crs).to_file(
+        cdir / f"{pid}_catchment.gpkg", driver="GPKG")
+    length, step = flow_lengths(ds, basin.ravel(), outlet, dx, dy, basin.shape)
+    src = int(np.nanargmax(length))
+    path = trace(ds, src, outlet)
+    walked = float(sum(step[i] for i in path[:-1]))
+    if not math.isclose(walked, length[src], rel_tol=1e-9, abs_tol=1e-6):
+        sys.exit(f"point {pid}: the path's length {walked} is not the flow length {length[src]}")
+    xy = [transform @ (i % w + 0.5, i // w + 0.5) for i in path]
+    line = LineString(xy) if len(xy) > 1 else LineString([xy[0], xy[0]])
+    gpd.GeoDataFrame({"id": [pid], "length_km": [walked / 1000], "source_x": [xy[0][0]], "source_y": [xy[0][1]]},
+                     geometry=[line], crs=crs).to_file(cdir / f"{pid}_longest_flow_path.gpkg", driver="GPKG")
+    if band_width:
+        v = z[basin & valid]
+        k = np.floor((v - band_origin) / band_width).astype(np.int64)
+        lo, hi = int(k.min()), int(k.max())
+        cnt = np.bincount(k - lo, minlength=hi - lo + 1)
+        with open(cdir / f"{pid}_hypsometry.csv", "w", newline="") as f:
+            wr = csv.writer(f)
+            wr.writerow(["band_min_m", "band_max_m", "cells", "area_m2", "pct_area"])
+            for j, n in enumerate(cnt):
+                b0 = band_origin + (lo + j) * band_width
+                wr.writerow([b0, b0 + band_width, int(n), int(n) * cell, 100 * int(n) / v.size])
+        if int(cnt.sum()) != int(basin.sum()):
+            sys.exit(f"point {pid}: the hypsometry counts {int(cnt.sum())} cells of {int(basin.sum())}")
+    return {"polygon_km2": round(poly.area / 1e6, 6), "longest_flow_path_km": walked / 1000,
+            "source_row": src // w, "source_col": src % w, "source_x": xy[0][0], "source_y": xy[0][1]}
+
+
 def edge_mask(valid):
     """Valid cells on the raster edge or with a NoData cell among their 8 neighbours."""
     pad = np.pad(valid, 1, constant_values=False)
@@ -189,7 +321,8 @@ def to_cells(transform, crs, shape, xs, ys, from_crs=None):
 
 
 def run(dem_path, out_path, points=None, id_col="id", x_col="x", y_col="y", points_crs=None, snap_m=300.0,
-        snap_min_km2=1.0, stream_km2=None, max_scale_error=0.02, sinks=None):
+        snap_min_km2=1.0, stream_km2=None, max_scale_error=0.02, sinks=None, snap_rule="nearest-above-min",
+        catchment_dir=None, band_width=None, band_origin=0.0):
     with rasterio.open(dem_path) as src:
         z = src.read(1).astype("float64")
         transform, crs, nd = src.transform, src.crs, src.nodata
@@ -235,6 +368,18 @@ def run(dem_path, out_path, points=None, id_col="id", x_col="x", y_col="y", poin
 
     if points is None:
         return None
+    if snap_rule not in ("nearest-above-min", "max-upstream-within-radius"):
+        sys.exit(f"unknown --snap-rule {snap_rule}")
+    ds = downstream_index(d8, valid)
+    cyc = cycle_problems(ds, valid, d8)
+    if cyc:
+        sys.exit("; ".join(cyc))
+    if catchment_dir is not None:
+        catchment_dir = Path(catchment_dir)
+        try:
+            catchment_dir.mkdir(parents=True)
+        except FileExistsError:
+            sys.exit(f"{catchment_dir} exists: the catchments are written to a new directory")
     ids, xs, ys = read_points(points, id_col, x_col, y_col)
     xs, ys, cells = to_cells(transform, crs, z.shape, xs, ys, points_crs)
     edges = edge_mask(valid)
@@ -242,15 +387,17 @@ def run(dem_path, out_path, points=None, id_col="id", x_col="x", y_col="y", poin
     out = []
     for pid, x, y, rc in zip(ids, xs, ys, cells):
         rec = dict(id=pid, x=x, y=y, row="", col="", snapped=False, snap_m="", upstream_km2="", catchment_km2="",
-                   catchment_cells="", edge_cells="")
+                   catchment_cells="", edge_cells="", snap_rule=snap_rule, polygon_km2="", longest_flow_path_km="",
+                   source_row="", source_col="", source_x="", source_y="")
         if rc is None:
             print(f"point {pid} is outside the DEM")
             out.append(rec)
             continue
         r, c = rc
-        s = snap(upa, r, c, snap_m / px, snap_min_km2)
+        s = snap(upa, r, c, snap_m / px, snap_min_km2) if snap_rule == "nearest-above-min" else \
+            snap_max(upa, r, c, snap_m / px)
         if s is None:
-            print(f"point {pid}: no cell with upstream area >= {snap_min_km2} km2 within {snap_m} m; no catchment")
+            print(f"point {pid}: no cell to snap to within {snap_m} m ({snap_rule}); no catchment")
             out.append(rec)
             continue
         rr, cc, d = s
@@ -260,6 +407,9 @@ def run(dem_path, out_path, points=None, id_col="id", x_col="x", y_col="y", poin
                    catchment_km2=round(n * cell_km2, 4), catchment_cells=n, edge_cells=int((basin & edges).sum()))
         if rec["edge_cells"]:
             print(f"point {pid}: its catchment touches the edge of the data in {rec['edge_cells']} cells; it may be cut")
+        if catchment_dir is not None:
+            rec.update(write_catchment(catchment_dir, pid, basin, z, valid, transform, crs, rr * z.shape[1] + cc, ds,
+                                       band_width, band_origin))
         out.append(rec)
     n_snapped = sum(r["snapped"] for r in out)
     print(f"points {len(out)}: snapped {n_snapped}, not snapped {len(out) - n_snapped}")
@@ -285,9 +435,14 @@ def main(argv=None):
     p.add_argument("--snap-min-km2", type=float, default=1.0)
     p.add_argument("--stream-km2", type=float)
     p.add_argument("--max-scale-error", type=float, default=0.02)
+    p.add_argument("--snap-rule", default="nearest-above-min", choices=("nearest-above-min",
+                                                                        "max-upstream-within-radius"))
+    p.add_argument("--catchment-dir", help="a new directory for each catchment's mask, polygon, longest flow path")
+    p.add_argument("--band-width", type=float, help="elevation band width (m) of the catchments' hypsometry")
+    p.add_argument("--band-origin", type=float, default=0.0)
     a = p.parse_args(argv)
     run(a.dem, a.out, a.points, a.id, a.x, a.y, a.points_crs, a.snap_m, a.snap_min_km2, a.stream_km2,
-        a.max_scale_error, a.sinks)
+        a.max_scale_error, a.sinks, a.snap_rule, a.catchment_dir, a.band_width, a.band_origin)
 
 
 if __name__ == "__main__":

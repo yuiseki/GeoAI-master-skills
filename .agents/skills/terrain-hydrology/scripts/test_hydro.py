@@ -1,4 +1,4 @@
-"""uvx --python 3.12 --with pyflwdir --with numpy --with rasterio --with pyproj --with pytest pytest test_hydro.py"""
+"""uvx --python 3.12 --with pyflwdir --with numpy --with rasterio --with pyproj --with geopandas --with pyogrio --with shapely --with pytest pytest test_hydro.py"""
 
 import csv
 import subprocess
@@ -51,7 +51,7 @@ def points_csv(path, rows):
         w = csv.writer(f)
         w.writerow(["id", "x", "y"])
         for pid, (r, c) in rows.items():
-            x, y = TR * (c + 0.5, r + 0.5)
+            x, y = TR @ (c + 0.5, r + 0.5)
             w.writerow([pid, x, y])
     return path
 

@@ -257,7 +257,7 @@
     - [ ] 回帰で重みを推定する方法との比較
   - [x] `terrain-hydrology`: DEM から窪地の処理、最急降下の D8、集水面積、流出点の流域界、河道網、HAND。範囲の端の警告、閉じた盆地 (sink)、最寄りの川のセルへの寄せ、CRS と面積の尺度の検査。pyflwdir で計算し whitebox_workflows と照合
     - [x] `references/pitfalls.md`: 落とし穴と罠 (範囲の端、閉じた盆地、DSM、pyflwdir の向きと idxs_pit、whitebox の int16 の頭打ちと呼び方、旧 whitebox の取得)
-    - [x] `references/validation.md`: 合成の地形、壊すと落ちること、whitebox との照合、相模川の 3 ダムの集水面積
+    - [x] `references/validation.md`: 合成の地形、壊すと落ちること、whitebox との照合、相模川の 3 ダムの集水面積。流域のマスク、面、最長流路、標高帯 (--catchment-dir)、2 つの寄せ方の明示
     - [x] `references/tools.md`: pyflwdir、whitebox_workflows、旧 WhiteboxTools の比較
     - [ ] 市街地の DTM (DEM5A など) での流域と HAND の確認
     - [ ] D∞ や MFD の流向、窪地を削る方法 (breach)、川の焼き込み
