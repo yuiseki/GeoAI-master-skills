@@ -1,6 +1,6 @@
 ---
 name: terrain-hydrology
-description: 標高のラスタ (DEM) の格子と単位を診断し、傾斜 (度と % を区別)、斜面方位、区域ごとの急な割合と標高、標高帯の面積を求める。窪地の処理、流向 (D8)、集水面積、流出点 (ダム、観測所、河口) の流域界、河道網、HAND (最寄りの川からの高さ) を求める。流域を分析の単位にするとき、浸水の分析に地形の特徴量を作るとき、公表された集水面積と突き合わせるときに使う。雨から流量への変換 (流出の計算)、水位や氾濫の計算、確率雨量は扱わない。
+description: 標高のラスタ (DEM) の格子と単位を診断し、傾斜 (度と % を区別)、斜面方位、区域ごとの急な割合と標高、標高帯の面積、1 つの観測者からの可視領域を求める。窪地の処理、流向 (D8)、集水面積、流出点 (ダム、観測所、河口) の流域界、河道網、HAND (最寄りの川からの高さ) を求める。流域を分析の単位にするとき、浸水の分析に地形の特徴量を作るとき、公表された集水面積と突き合わせるときに使う。雨から流量への変換 (流出の計算)、水位や氾濫の計算、確率雨量は扱わない。
 ---
 
 # terrain-hydrology
@@ -11,7 +11,7 @@ description: 標高のラスタ (DEM) の格子と単位を診断し、傾斜 (�
 
 ## すぐ使う
 
-- 使う依頼: 傾斜 (度か %)、斜面方位、区域ごとの急な所の割合、標高帯ごとの面積、DEM の格子と単位の診断、おかしな地形の結果の原因の切り分け (`scripts/terrain.py`)。流向、集水面積、流域、河道、HAND (`scripts/hydro.py`)。
+- 使う依頼: 傾斜 (度か %)、斜面方位、区域ごとの急な所の割合、標高帯ごとの面積、DEM の格子と単位の診断、おかしな地形の結果の原因の切り分け (`scripts/terrain.py`)。ある地点から見える範囲と面積 (`scripts/viewshed.py`)。流向、集水面積、流域、河道、HAND (`scripts/hydro.py`)。
 - 使わない依頼: 雨から流量への変換、水位や氾濫の計算、地形の分類 (尾根と谷の型)、画像の位置合わせ。
 - 入力: 1 つの帯の DEM の GeoTIFF。区域は CRS の付いた GeoPackage や GeoJSON。
 - 実行 (地形):
@@ -24,13 +24,14 @@ description: 標高のラスタ (DEM) の格子と単位を診断し、傾斜 (�
     --comparison gt --out tmp/steep_share.csv
   ```
 
-- 必ず決める引数: 標高の単位 (`--z-unit`)、傾斜の単位 (`--unit degree|percent`)、閾値の単位と比べ方 (`--threshold-unit`、`--comparison gt|ge`)、経緯度の DEM なら再投影の CRS と解像度と方法 (`prepare --dst-crs --resolution --resampling`)。
+- 必ず決める引数: 標高の単位 (`--z-unit`)、可視領域なら観測者と目標の高さ、半径、曲率、観測者の寄せ方、エンジン (`--observer-height-m`、`--target-height-m`、`--max-distance-m`、`--curvature`、`--snap`、`--engine`)、傾斜の単位 (`--unit degree|percent`)、閾値の単位と比べ方 (`--threshold-unit`、`--comparison gt|ge`)、経緯度の DEM なら再投影の CRS と解像度と方法 (`prepare --dst-crs --resolution --resampling`)。
 - 出力: GeoTIFF (float32、NoData は NaN) か CSV と、報告の JSON (格子、尺度、選んだ単位と規則、セルの会計、版)。
 - 成否: 終了コード 0 で書けた。1 は中断で、報告の `errors` に原因と直し方 (経緯度の格子、単位、歪み、回転)。経緯度のまま傾斜を出す回避はしない。
 
 | reference | 読むとき | 中身 |
 |---|---|---|
 | [terrain](references/terrain.md) | 傾斜、方位、急な割合、標高帯を求めるとき、地形の結果がおかしいとき | 定義 (Horn、度と %、方位、画素の中心の規則)、格子と単位の検査、誤った結果の原因の切り分け、既知解、gdaldem との照合、実データ (箱根の急な割合) |
+| [viewshed](references/viewshed.md) | 可視領域を求めるとき | 条件 (目と目標の高さ、寄せ方、曲率と屈折、DSM と DTM)、2 つのエンジン、既知解、gdal と Whitebox との照合、実データ (神山の山頂。gdal_viewshed 3.9.2 の食い違い) |
 | [pitfalls](references/pitfalls.md) | DEM を切り出す前、いつも (手順 1〜6 の前) | 落とし穴と罠。DSM と DTM、範囲の端で切れる流域、閉じた盆地、流向の規則、流出点の寄せ方、CRS、pyflwdir と whitebox の罠 |
 | [validation](references/validation.md) | 結果を公表値や別の道具と照合するとき (手順 8 の前) | 答えの分かる合成の地形、壊すと落ちることの確認、whitebox との照合、相模川の 3 ダムの集水面積との照合、メモリと時間 |
 | [tools](references/tools.md) | 使う道具 (pyflwdir、Whitebox) を選ぶとき、入れるとき | pyflwdir、Whitebox Workflows (whitebox_next_gen)、旧 WhiteboxTools のライセンス、版、呼び方、選んだ理由 |
@@ -62,6 +63,13 @@ uvx --python 3.12 --with pyflwdir --with numpy --with rasterio --with pyproj pyt
 ```sh
 uvx --with numpy --with rasterio --with pyproj --with shapely --with geopandas --with pyogrio --with pandas --with pytest pytest -q scripts/test_terrain.py
 uvx --with numpy --with rasterio --with pyproj --with shapely --with geopandas --with pyogrio --with pandas --with pytest pytest -q -s scripts/test_terrain_crosscheck.py
+```
+
+可視領域のテストは次のとおり (照合は gdal_viewshed、`GEOAI_REALDATA=1` で Whitebox Workflows と密な視線も)。
+
+```sh
+uvx --with numpy --with rasterio --with pyproj --with shapely --with geopandas --with pyogrio --with pandas --with pytest pytest -q scripts/test_viewshed.py
+uvx --python 3.12 --with numpy --with rasterio --with pyproj --with shapely --with geopandas --with pyogrio --with pandas --with scipy --with whitebox_workflows --with pytest pytest -q -s scripts/test_viewshed_crosscheck.py
 ```
 
 外部の実装との照合は `uvx --python 3.12 --with pyflwdir --with numpy --with rasterio --with pyproj --with whitebox_workflows --with geopandas --with pytest pytest scripts/test_hydro_crosscheck.py`。`GEOAI_REALDATA=1` を付けると、AW3D30 で相模川の 3 ダムの集水面積を国土交通省の値と比べる (結果は [validation](references/validation.md))。

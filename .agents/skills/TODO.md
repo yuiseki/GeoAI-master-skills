@@ -262,6 +262,8 @@
     - [ ] 市街地の DTM (DEM5A など) での流域と HAND の確認
     - [ ] D∞ や MFD の流向、窪地を削る方法 (breach)、川の焼き込み
     - [x] `references/terrain.md`: 傾斜 (度と %)、方位、区域の急な割合、標高帯、格子と単位の診断と誤りの切り分け (terrain.py)、gdaldem との照合、実データ (AW3D30 の箱根)
+    - [x] `references/viewshed.md`: 1 つの観測者の可視領域 (viewshed.py)。目と目標の高さ、寄せ方、曲率と屈折、NoData の不明、gdal_viewshed と自前の視線の 2 つのエンジン、Whitebox との照合、実データ (神山)
+    - [ ] 累積の可視領域、DSM と DTM の違いの測定、gdal_viewshed の食い違いの原因
   - [x] `spatial-feature-engineering`: 半径内の数、最寄りまでの距離などの空間特徴量を作る
     - [x] 時系列のラグ、移動平均、累積の特徴量を、各行の時点より前のデータだけから作る (lag_features.py)
     - [x] 分母の小さい割合を全体の割合の方へ縮める (shrink_rates.py)
