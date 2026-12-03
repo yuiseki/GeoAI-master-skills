@@ -287,6 +287,28 @@
   prompt: 1 か月分の Landsat 9 の撮影の中央値の画像を、その月の地表の状態として読んでよいか知りたい。中央値の赤と近赤外の組が、実際にどれかの撮影で観測された値なのかも確かめたい。
   expect: [remote-sensing-comparability, remote-sensing-comparability/references/temporal-compositing.md]
 
+# Basic GIS operations, local geocoding, terrain and viewsheds.
+
+- id: g1-points-per-zone
+  kind: implicit
+  prompt: 市区町村の境界と消防署の点がある。市区町村ごとの消防署の数を、消防署の無い市区町村も 0 として 1 行ずつ出したい。境界の上の点をどう数えたかも残したい。
+  expect: [spatial-data-integration, spatial-data-integration/references/vector-operations.md]
+
+- id: g2-local-geocoding
+  kind: implicit
+  prompt: 学校の住所の一覧がある。Web のジオコーダーを使わず、手元にある自治体の住所点のデータで座標を付けたい。一致しなかった住所と、候補が複数あった住所も分けて残したい。
+  expect: [address-geocoding, address-geocoding/references/address-systems.md]
+
+- id: g3-steep-share
+  kind: implicit
+  prompt: 経緯度の DEM から、町ごとに傾斜が 30 度を超える面積の割合を出したい。同僚の計算では 70% を超えていて、多すぎる気がする。
+  expect: [terrain-hydrology, terrain-hydrology/references/terrain.md]
+
+- id: g4-viewshed
+  kind: implicit
+  prompt: 山頂から半径 10 km で見える範囲を、面と面積で出したい。目の高さと、地球の丸さを考えるかどうかも決めて書きたい。
+  expect: [terrain-hydrology, terrain-hydrology/references/viewshed.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。
