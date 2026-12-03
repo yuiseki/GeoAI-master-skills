@@ -324,6 +324,11 @@
   prompt: 2001 年と 2021 年の土地被覆の分類図がある。2001 年に森林だった所のうち、2021 年に開発地になった面積をエーカーで、郡の範囲の中だけ出したい。
   expect: [raster-data-integration, raster-data-integration/references/land-cover-transition.md]
 
+- id: g8-burn-severity
+  kind: implicit
+  prompt: 山火事の前と後の Sentinel-2 の撮影から dNBR を作り、焼損度の区分ごとの面積を火災の範囲の中で出したい。区分の閾値の出典と、後の撮影をどう選んだかも残したい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/index-change.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。

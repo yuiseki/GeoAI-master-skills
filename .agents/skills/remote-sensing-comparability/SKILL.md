@@ -1,6 +1,6 @@
 ---
 name: remote-sensing-comparability
-description: 光学衛星画像 (Sentinel-2 L2A、Landsat 4〜9 Collection 2 Level-2 の地表面反射率の帯) の保存値を、地表面反射率として正しく読めるかを判断し、根拠を確かめた変換仕様で反射率に変換して、来歴を出力する。配信アセットごとの補正の状態 (原製品の DN、オフセットを引いた DN、反射率) と、値の保存の状態 (失われていないか) を分けて記録し、決められないときと値が失われているときは変換しない。Sentinel-2 の SCL と Landsat の QA_PIXEL、QA_RADSAT を解読して、雲、雲の影、飽和、欠けを理由ごとに数えた有効画素のマスクを作り、変換に接続する。変換とマスクを済ませた 2 つの観測 (同じ原製品の別の配信元、同じ撮影の原版と再処理版、日時の違う撮影) を比べてよいかを、来歴、放射量、センサー、処理基準、格子、位置合わせの証拠、時間と太陽の角度、マスクの規則で pass、fail、abstain に判定し、共通の有効画素を数えたマスクを出す。変換とマスクを済ませた 1 つの観測の帯から、正規化差の分光指標 (NDVI、McFeeters の NDWI、MNDWI、NDBI、NDMI、NBR) を、帯の役割、同じ原製品、マスクの規則、格子 (10 m の帯は 20 m へ面積平均)、分析者が根拠を書いた分母の許容値を確かめて計算し、画素の会計と値域の診断を来歴に出す。同じ衛星、センサー、処理系の 3 つ以上の観測を、撮影の重複と期間と全ての組の時間の比較 (pass のときだけ) を確かめて、画素ごとの時間方向の中央値に合成し、画素ごとの有効な観測の数、最初と最後の観測、時間差、来歴を出す。時点間の指標の差と変化の検出はまだ無い。
+description: 光学衛星画像 (Sentinel-2 L2A、Landsat 4〜9 Collection 2 Level-2 の地表面反射率の帯) の保存値を、地表面反射率として正しく読めるかを判断し、根拠を確かめた変換仕様で反射率に変換して、来歴を出力する。配信アセットごとの補正の状態 (原製品の DN、オフセットを引いた DN、反射率) と、値の保存の状態 (失われていないか) を分けて記録し、決められないときと値が失われているときは変換しない。Sentinel-2 の SCL と Landsat の QA_PIXEL、QA_RADSAT を解読して、雲、雲の影、飽和、欠けを理由ごとに数えた有効画素のマスクを作り、変換に接続する。変換とマスクを済ませた 2 つの観測 (同じ原製品の別の配信元、同じ撮影の原版と再処理版、日時の違う撮影) を比べてよいかを、来歴、放射量、センサー、処理基準、格子、位置合わせの証拠、時間と太陽の角度、マスクの規則で pass、fail、abstain に判定し、共通の有効画素を数えたマスクを出す。変換とマスクを済ませた 1 つの観測の帯から、正規化差の分光指標 (NDVI、McFeeters の NDWI、MNDWI、NDBI、NDMI、NBR) を、帯の役割、同じ原製品、マスクの規則、格子 (10 m の帯は 20 m へ面積平均)、分析者が根拠を書いた分母の許容値を確かめて計算し、画素の会計と値域の診断を来歴に出す。同じ衛星、センサー、処理系の 3 つ以上の観測を、撮影の重複と期間と全ての組の時間の比較 (pass のときだけ) を確かめて、画素ごとの時間方向の中央値に合成し、画素ごとの有効な観測の数、最初と最後の観測、時間差、来歴を出す。2 つの観測の比較が pass のときだけ、指標の差 (dNDVI、dNBR) を符号と尺度を明示して出し、出典つきの閾値の表 (Key と Benson の dNBR など) で分類し、区域ごとのクラスの面積と、有効画素の数を条件にした指標の統計を出す。変化の検出 (差を地表の変化と判定すること) はまだ無い。
 ---
 
 # remote-sensing-comparability
@@ -8,6 +8,16 @@ description: 光学衛星画像 (Sentinel-2 L2A、Landsat 4〜9 Collection 2 Lev
 このスキルが答える問いは「光学衛星画像の値を正しく読めるか、2 つの観測画像を比べてよいか」。保存値を地表面反射率として正しく読めるか、どの画素を観測として使えるか、2 つの観測のどの画素を、どの目的でなら比べてよいか、1 つの観測から分光指標を再現できる形で計算できるか、3 つ以上の観測から画素ごとの中央値をどの観測に基づくか分かる形で合成できるか、まで。差を測って地表の変化と読むことは扱わない。
 
 同じ製品の同じ帯でも、配信元とアセットによって、保存値の意味が違う。原製品の DN のまま、配信元がオフセットを引いた DN、反射率に直した値がある。オフセットを引いたときに、暗い画素の値を切り詰めたアセットもある。撮影日、処理基準、コレクションの名前、STAC の `raster:bands`、配信元のフラグは、どれも単独では状態を決めない。
+
+## すぐ使う
+
+- 使う依頼: 光学衛星画像 (Sentinel-2 L2A、Landsat C2 L2) の値を反射率に直す、雲などの品質マスク、2 つの観測を比べてよいかの判定、1 つの観測の分光指標 (NDVI など)、3 つ以上の観測の中央値の合成、2 時点の指標の差 (dNBR、dNDVI)、閾値の分類と区域ごとの面積、区域ごとの指標の平均 (有効画素の数の条件つき)。
+- 使わない依頼: SAR、大気補正そのもの、雲の自前の検出、土地被覆の分類、変化の判定、位置合わせ。
+- 入力: 1 つの帯の GeoTIFF と、製品のメタデータ (MTD_MSIL2A.xml、MTD_TL.xml、MTL)、品質の帯 (SCL、QA_PIXEL)、各段の仕様の JSON。後の段は前の段の来歴の JSON を入力にする。
+- 実行の順: quality_mask.py、to_reflectance.py、compare_scenes.py、spectral_indices.py、index_change.py、classify_raster.py、zonal_summary.py (下の手順とスクリプトの表)。
+- 必ず決める引数: 各段の仕様 (状態、方針、目的、許容、分母の許容値)。差なら符号と尺度 (`--difference`、`--scale`)、分類なら表と尺度 (`--thresholds`、`--value-scale`)、区域なら面積の単位か最小の有効画素の数。
+- 出力: GeoTIFF (反射率と指標は float32、NoData は NaN) と、全ての入出力の SHA-256 を持つ来歴の JSON。
+- 成否: 終了コード 0 で出力あり。3 は書いたが有効な画素が無い。4 は比較が pass でなく差を出さない (abstain)。1 は中断で、来歴の errors に理由。abstain を回避するために位置合わせの証拠を作らない。
 
 ## 扱う範囲
 
@@ -24,6 +34,7 @@ description: 光学衛星画像 (Sentinel-2 L2A、Landsat 4〜9 Collection 2 Lev
 | [comparability](references/comparability.md) | 2 つの観測を比べるとき、共通の有効画素を求めるとき、いつも (手順 10 の前) | 比較の目的、仕様と manifest、検査ごとの pass、fail、abstain の条件、共通の有効画素の会計、出力の結び付け、既知解、照合、実データの判定 |
 | [spectral-indices](references/spectral-indices.md) | 分光指標を計算するとき、いつも (手順 12 の前) | 6 つの指標の定義と帯、入力の検査、格子と面積平均、分母の許容値の決め方、画素の会計と値域の診断、解釈の限界、既知解、DEA Tools と GDAL との照合、実データ (水面の分母の感度) |
 | [temporal-compositing](references/temporal-compositing.md) | 3 つ以上の観測を合成するとき、画素ごとの観測の数を求めるとき、いつも (手順 13 の前) | 仕様、観測の採用条件 (撮影の日時、期間、重複、組ごとの比較の結び付け)、中央値の定義、最低回数、出力、画素の会計、合成の限界 (観測されていないスペクトル、指標との非可換)、メモリとブロック、既知解、xarray との照合、実データ (位置合わせの証拠が無く止まる) |
+| [index-change](references/index-change.md) | 2 時点の指標の差、閾値の分類、区域の集計をするとき (手順 14 の前) | 差の検査 (日付と帯の役割の結び付け、比較の判定)、符号と尺度、閾値の表の出典と限界 (Key と Benson)、[min, max) の分類、区域の面積と統計、既知解、numpy との照合、実データ (東京の差は abstain、大田区の NDVI) |
 
 ## 手順
 
@@ -74,6 +85,8 @@ description: 光学衛星画像 (Sentinel-2 L2A、Landsat 4〜9 Collection 2 Lev
 
    止まる条件: 観測が 3 つ未満、撮影の日時が製品のメタデータから読めない (STAC の datetime は使わない)、期間の外、同じ撮影の重複 (別の配信元の同じ製品、原版と再処理版。片方を黙って選ばない)、別の衛星、センサー、処理系、ネイティブの解像度の違う帯 (Sentinel-2 の 10 m と 20 m を混ぜない)、組ごとの再検査 (来歴、SHA-256、格子、マスクの規則) の不合格、比較の結果の目的、役割ごとのファイル、撮影の日時、帯、AOI の不一致 (SHA-256 の集合が同じでも役割が違えば止まる)。どれかの組の比較が fail か abstain (位置合わせの証拠が無いなど) なら合成しない。全ての組を求めるのは、この版の保守的な規則。各撮影で全ての帯が有効な画素だけをその撮影の有効画素とし、画素ごとに有効な観測を集めて帯ごとの中央値 (偶数なら真ん中の 2 つの平均) をとる。全ての撮影で有効な画素の共通集合に限らない。負の値と 1 を超える値は残し、無効を 0 にしない。最低回数に満たない画素は NaN。来歴の会計 (全画素 = AOI の外 + 中、中 = 0 回 + 最低回数未満 + 最低回数以上) と、観測の数、最初と最後の観測、時間差を読む。帯ごとの中央値は観測されていないスペクトルになりうるので、合成を特定の日時の観測とみなさない。合成から分光指標を計算すると、撮影ごとの指標の中央値とは一般に違う。合成の画像を手順 12 に渡さない。
 
+14. 2 つの日付の指標の差を出すなら ([index-change](references/index-change.md))、同じ反射率の時間の比較が pass であることが前提。`index_change.py` に 2 つの指標の来歴と比較の結果、符号 (`--difference`) と尺度 (`--scale`) を渡す。比較が pass でなければ abstain (終了コード 4) で差を出さない。dNBR は B8A と B12 (どちらも 20 m) で比べる (B8 と B12 は格子が違い、比較の grid が fail)。閾値で分類するなら、出典と適用の条件を書いた表を `classify_raster.py` に渡し (`assets/thresholds-dnbr-key-benson.json` は較正されていない参考の表)、区域ごとの面積や指標の平均は `zonal_summary.py` (画素の中心、最小の有効画素の数は既定なし) で出す。
+
 ## スクリプト
 
 | スクリプト | 入力 | 出力 |
@@ -83,6 +96,9 @@ description: 光学衛星画像 (Sentinel-2 L2A、Landsat 4〜9 Collection 2 Lev
 | `compare_scenes.py` | 比較の仕様の JSON (2 つの観測の反射率、来歴、品質マスクの来歴、メタデータ、STAC の item、許容と証拠) | 観測ごとの manifest、検査の結果 (`comparability.json`)、共通の有効画素のマスク (uint8、1 両方で有効、0 除外、NoData なし) とその来歴。全ての入力と出力の SHA-256 |
 | `spectral_indices.py` | 指標の仕様の JSON (指標、構成、帯の役割ごとの反射率と来歴と品質マスクの来歴、AOI、分母の許容値と根拠、集約の規則) | 指標 (float32、NoData は NaN、最も粗いネイティブの解像度の格子)、最終の有効画素のマスク (uint8、1 有効、0 除外、NoData なし)、来歴の JSON (定義と版、帯、原製品、入出力の SHA-256、マスクの方針、格子、集約、許容値、会計、値域の診断、版) |
 | `temporal_composite.py` | 合成の仕様の JSON (目的、期間、AOI、衛星とセンサー、帯、観測ごとの反射率と来歴と品質マスクの来歴とメタデータ、全ての組の比較の結果、最低有効観測回数と根拠、方法、メモリの予算) | 帯ごとの中央値 (float32、NoData は NaN)、有効な観測の数、最初と最後の観測の番号 (uint16、0 は無し、65535 は AOI の外)、時間差の日数 (float32)、最低回数以上の画素のマスク (uint8)、来歴の JSON (観測の表、重複の検査、組ごとの判定、会計、観測の数と時間差の診断、メモリ、全ての入出力の SHA-256、版)。出力のディレクトリは新しく作り、既にあれば止まる |
+| `index_change.py` | 2 つの指標の来歴 (spectral_index.json)、時間の比較の結果、符号、尺度 | 指標の差 (float32、NaN) と来歴の JSON (定義、日付、比較、会計)。比較が pass でなければ書かない |
+| `classify_raster.py` | 連続値のラスタ、閾値の表 (JSON)、値の尺度、任意で差の来歴 | クラスのラスタ (uint8、0 未分類、255 NoData)、凡例の CSV、数と表の出典の JSON |
+| `zonal_summary.py` | ラスタ、区域、凡例と面積の単位 (classes) か最小の有効画素の数 (stats) | 区域ごとのクラスの面積か、指標の統計の CSV と報告の JSON |
 
 `quality_mask.py` と `to_reflectance.py` の出力と来歴のパスは、入力、仕様、メタデータ、マスクと同じファイル (リンクを含む) であってはならない。出力と来歴は一時ファイルに書き、来歴、出力の順に名前を変えるので、来歴の無い出力は残らない。失敗したときは前の出力と来歴の組を変えず、来歴に status failed と理由を書く (組が既にあれば隣の `*.failed.json` に書く)。
 
@@ -99,6 +115,10 @@ uvx --with numpy --with rasterio --with pytest pytest -q test_spectral_indices.p
 uvx --with numpy --with rasterio --with xarray --with dea-tools --with pytest pytest -q test_spectral_indices_crosscheck.py
 uvx --with numpy --with rasterio --with pytest pytest -q test_temporal_composite.py
 uvx --with numpy --with rasterio --with xarray --with pytest pytest -q test_temporal_composite_crosscheck.py
+uvx --with numpy --with rasterio --with pytest pytest -q test_index_change.py
+uvx --with numpy --with rasterio --with pandas --with pytest pytest -q test_classify_raster.py
+uvx --with numpy --with rasterio --with pyproj --with geopandas --with pyogrio --with shapely --with pandas --with pytest pytest -q test_zonal_summary.py
+uvx --with numpy --with rasterio --with pyproj --with geopandas --with pyogrio --with shapely --with pandas --with pytest pytest -q -s test_index_change_crosscheck.py
 ```
 
 `GEOAI_REALDATA=1` のときだけ、固定した実際の item (Planetary Computer と Earth Search v1) を読むテストが流れる。
