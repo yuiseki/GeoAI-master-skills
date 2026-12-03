@@ -309,6 +309,11 @@
   prompt: 山頂から半径 10 km で見える範囲を、面と面積で出したい。目の高さと、地球の丸さを考えるかどうかも決めて書きたい。
   expect: [terrain-hydrology, terrain-hydrology/references/viewshed.md]
 
+- id: g5-average-nearest-neighbour
+  kind: implicit
+  prompt: 県の範囲の学校の点が、集まっているか散らばっているかを、平均最近隣距離の比と z 値で答えたい。同じ位置に重なった記録もある。
+  expect: [point-pattern-analysis, point-pattern-analysis/references/ann.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。

@@ -1,6 +1,6 @@
 ---
 name: point-pattern-analysis
-description: 点 (事件、施設) が、比べる基準の分布 (どこにでも、人の住む所に、など) で無作為に置いた場合と比べて、どの距離で集まっているか、散らばっているかを調べる。点そのものの位置の構造を問うときに使う。
+description: 点 (事件、施設) が、比べる基準の分布 (どこにでも、人の住む所に、など) で無作為に置いた場合と比べて、どの距離で集まっているか、散らばっているかを調べる。平均最近隣距離 (ANN。Clark と Evans、ArcGIS Pro と同じ式) の比、z、p を、面積と同じ位置の点の扱いを明示して出す。点そのものの位置の構造を問うときに使う。
 ---
 
 # point-pattern-analysis
@@ -9,8 +9,26 @@ description: 点 (事件、施設) が、比べる基準の分布 (どこにで�
 
 このスキルは、集まっているか、どの距離でかを測る。点がどんな確率過程から生まれたか (強度が説明変数でどう変わるか、残った集まりは環境か引き合いか) をパラメータの推定と模擬で比べるのは、別の問い。
 
+## すぐ使う
+
+- 使う依頼: 点が集まっているか、散らばっているか。距離ごとの組の数 (Ripley の K、`scripts/point_pattern.py`)。平均最近隣距離の比と z (`scripts/ann.py`)。点の強度の地図 (`scripts/kernel_density.py`)。
+- 使わない依頼: 区域に付いた値が近い区域で似るか (値の空間的自己相関は別の手順)、点の生成過程のパラメータの推定。
+- 入力: CRS の付いた点の GIS ファイル。ANN は面積 (多角形か値か長方形)。
+- 実行 (ANN):
+
+  ```sh
+  uvx --with numpy --with scipy --with geopandas --with pyogrio --with pyproj --with shapely --with duckdb --with pandas \
+    python scripts/ann.py tmp/schools.gpkg --area-polygon tmp/county.gpkg --keep-inside --coincident keep \
+    --distance euclidean --work-crs EPSG:6677 --out tmp/ann.csv
+  ```
+
+- 必ず決める引数: 面積 (`--area-polygon`、`--area-m2`、`--area-enclosing-rectangle`)、同じ位置の点 (`--coincident keep|merge|stop`)、距離 (`--distance`)。経緯度の点なら `--work-crs`。
+- 出力: 1 行の CSV (n、観測と期待の平均最近隣距離、比、SE、z、p) と、報告の JSON (点の会計、面積、選んだこと、集まりか散らばりか)。
+- 成否: 終了コード 0 で書けた。1 は中断 (経緯度、点が 2 未満、同じ位置の点で stop)。ANN の結論は面積で変わるので、面積の決め方を書く。
+
 | reference | 読むとき | 中身 |
 |---|---|---|
+| [ann](references/ann.md) | 平均最近隣距離の比と z を出すとき | Clark と Evans (ArcGIS Pro と同じ) の式、面積と同じ位置の点と距離の選び方、Donnelly の端の補正、CSR の限界、既知解、pointpats と模擬との照合、実データ (横浜市の学校、面積で z が 3 倍以上変わる) |
 | [ripley](references/ripley.md) | 点が集まっているか、どの距離でかを測るとき、いつも (K 関数、L 関数、組の数、包絡線) | 距離ごとの点の組の数 (Ripley の K) と、無作為な配置との比べ方 |
 | [baselines](references/baselines.md) | 比べる基準を決める前 | 比べる基準の分布の選び方 |
 | [kernel-density](references/kernel-density.md) | 点の強度 (密度) の地図を描くとき | 点の強度の地図。帯域の交差検証、端の補正、帯域で山の数が変わること (`scripts/kernel_density.py`) |
@@ -41,6 +59,13 @@ env -u GDAL_DRIVER_PATH -u GDAL_DATA -u PROJ_DATA -u PROJ_LIB \
 - 一様な基準 (`area`) との比較は、完全な空間的ランダム (CSR、一様ポアソン過程) との比較。点が人の住む所や道路に沿って起きるなら、集まって見えるのは当然で、問いの答えにならない。背景の密度 (人口、建物、道路) に比例して点を置く基準 (`values`) が、非一様ポアソン過程との比較になる。別の種類の点 (対照、たとえば全ての施設) を基準にする比較 (ケースと対照) も、同じ考え方。
 - 境界の近くの点は、境界の外に相手を持てないので、組の数が少なく出る (エッジ効果)。`point_pattern.py` は、比べる点を観測と同じ範囲 (基準のラスタの値のある範囲) に置くので、エッジ効果は両側に同じく入り、補正は要らない。ただし、範囲が点の起きうる範囲より狭い (国境の外にも点が起きる) と、外の相手を数え落とす。範囲を書き、範囲の端から距離 r 以内の点の割合を書く。
 - 95% の包絡線は、距離ごとの判定。距離を多く並べると、どこかで偶然はみ出す。はみ出した距離を有意な集まりと言うなら、事前に決めた 1〜2 の距離に絞るか、距離全体で 1 回だけ判定する方法 (global envelope test) を使う。それ以外は記述として書く。
+
+ANN のテストは次のとおり (照合は pointpats と、トーラスと正方形の CSR の模擬。`GEOAI_REALDATA=1` で横浜市の学校)。
+
+```sh
+uvx --with numpy --with scipy --with geopandas --with pyogrio --with pyproj --with shapely --with duckdb --with pandas --with pytest pytest -q scripts/test_ann.py
+uvx --with numpy --with scipy --with geopandas --with pyogrio --with pyproj --with shapely --with duckdb --with pandas --with pointpats --with pytest pytest -q -s scripts/test_ann_crosscheck.py
+```
 
 ## 書き出すもの
 

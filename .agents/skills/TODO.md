@@ -416,6 +416,7 @@
     - [x] `references/global.md`
     - [x] 傾向があるときの基準の期間の選び方 (references/time.md)
   - [x] `point-pattern-analysis`: 点が、比べる基準の分布で無作為に置いた場合と比べて、どの距離で集まっているかを調べる
+    - [x] `references/ann.md`: 平均最近隣距離 (ann.py)。Clark と Evans (ArcGIS Pro と同じ) の式、面積、同じ位置の点、Donnelly の補正、pointpats と CSR の模擬との照合、実データ (横浜市の学校)
     - [x] `references/ripley.md`
     - [x] `references/baselines.md`
     - [x] `references/kernel-density.md`: カーネル密度。帯域の交差検証と端の補正 (kernel_density.py)
