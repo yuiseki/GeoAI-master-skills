@@ -1,0 +1,34 @@
+{
+ "schema_version": 1,
+ "target": {"quantity": "area of forest loss between two dates", "purpose": "report the loss area with a 95% confidence interval"},
+ "region": {"name": "example region", "description": "the polygon of the study area; pixels outside are NoData in the map"},
+ "period": {"start": "2020-01-01", "end": "2024-12-31"},
+ "population": {"definition": "every 30 m pixel of the change map inside the study area", "excluded": [
+  {"what": "NoData (cloud gaps, outside the study area)", "units": 1234, "rationale": "not mapped; not part of the population"}]},
+ "assessment_unit": {"type": "pixel", "area": 900, "area_unit": "m2", "area_method": "equal_area_projection",
+                     "crs": "EPSG:6933", "rationale": "the change map was produced on an equal-area grid"},
+ "classes": [
+  {"code": "0", "name": "no loss", "definition": "tree cover on both dates, or no tree cover on the first date"},
+  {"code": "1", "name": "loss", "definition": "tree cover on the first date, none on the second"}
+ ],
+ "strata": [
+  {"code": "0", "units": 80000, "area": 72000000},
+  {"code": "1", "units": 20000, "area": 18000000}
+ ],
+ "map": {"raster": null, "nodata": 255, "provenance": "path, version and SHA-256 of the change map"},
+ "sampling_design": {"type": "stratified_simple_random_without_replacement", "probability_sample": true,
+                     "strata_are_map_classes": true, "allocation": "100 per stratum (equal)",
+                     "selection_record": "selected with a seeded simple random draw without replacement per stratum (seed 20261204), tool and commit",
+                     "rationale": "loss is rare; equal allocation gives the loss stratum enough units for its user's accuracy",
+                     "deviations": []},
+ "response_design": {"reference_source": "very high resolution imagery of both dates and the Landsat time series",
+                     "labeling_protocol": "two interpreters label each unit blind to the map; disagreements resolved by a third",
+                     "agreement_rule": "map label equals the reference label of the pixel",
+                     "is_another_map_product": false,
+                     "independent_of_training": true,
+                     "independence_evidence": "the sample was drawn after the map was final; no unit was used to train or tune the classifier",
+                     "why_more_accurate": "finer imagery and a time series interpreted by people, against an automated classification of 30 m data"},
+ "samples": {"form": "units", "path": "samples.csv", "columns": {"unit_id": "unit_id", "stratum": "stratum", "reference": "reference"}},
+ "confidence_level": 0.95,
+ "provenance": {"map": "change map path, version, SHA-256", "reference": "imagery list and labeling records"}
+}

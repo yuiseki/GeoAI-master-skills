@@ -19,7 +19,7 @@ muend/geoai-skills のリモートセンシングの知識、手法、検証の�
 - USGS [Landsat Collection 2 Level-2 Science Products](https://www.usgs.gov/landsat-missions/landsat-collection-2-level-2-science-products): 地表面反射率は ×0.0000275 −0.2、fill は 0、有効範囲 1〜65455。地表面温度は ×0.00341802 +149.0 (K)。
 - USGS [Landsat Collection 2 Quality Assessment Bands](https://www.usgs.gov/landsat-missions/landsat-collection-2-quality-assessment-bands): QA_PIXEL のビットの表 (この頁は Landsat 8〜9 の表だけを載せ、Landsat 4〜7 は別の文書を指す)。QA_RADSAT の bit 9 (dropped pixel) は Landsat 4〜7、bit 11 (terrain occlusion) は Landsat 8〜9。
 - USGS の FAQ [What are the band designations for the Landsat satellites?](https://www.usgs.gov/faqs/what-are-band-designations-landsat-satellites): 青、緑、赤、近赤外、SWIR1 は、TM と ETM+ では 1、2、3、4、5、OLI では 2、3、4、5、6。SWIR2 はどちらも 7。
-- Olofsson, Foody, Herold, Stehman, Woodcock, Wulder (2014) Good practices for estimating area and assessing accuracy of land change. Remote Sensing of Environment 148: 42–57. DOI `10.1016/j.rse.2014.02.015` (書誌は Crossref で確かめた)。本文は、出版社 (403) からも、著者の所属機関の写しからも取得できなかった。下の推定量の式は、広く引かれている形を書いたもので、原著の本文の式と照合していない。
+- Olofsson, Foody, Herold, Stehman, Woodcock, Wulder (2014) Good practices for estimating area and assessing accuracy of land change. Remote Sensing of Environment 148: 42–57. DOI `10.1016/j.rse.2014.02.015` (書誌は Crossref で確かめた)。RS-01 の時点 (2026-12-02) では、本文を出版社 (403) からも著者の所属機関の写しからも取得できず、下の推定量の式は広く引かれている形を書いただけだった。RS-09 (2026-12-04) で、Padova 大学の講義資料の写し (<https://samv.elearning.unipd.it/pluginfile.php/175898/mod_resource/content/0/articolo_oloffson.pdf>、出版社の組版の PDF 16 頁、SHA-256 `1283977ab5b9ad3055ad43849e2490606315748cf6770736b785f2a3d1b9b651`) から本文を読み、第 2〜5 節、式 (1)〜(13)、Table 5〜9 を照合した。照合の結果と本文の食い違いは `map-area-estimation/references/stratified-area-estimation.md` にある。
 - Bazi, Bruzzone, Melgani (2005) An unsupervised approach based on the generalized Gaussian model to automatic change detection in multitemporal SAR images. IEEE TGRS 43(4): 874–887. DOI `10.1109/TGRS.2004.842441` (書誌は Crossref で確かめた。本文は読んでいない)。
 
 配信元の挙動の手がかりとして、EOReader の [discussion 120](https://github.com/sertit/eoreader/discussions/120) も読んだ (Element84 の公式の文書ではない)。
@@ -164,6 +164,23 @@ QA と対象の画像が同じ原製品から来たことは、製品 ID の一�
 ## G-09 (基礎的 GIS の強化) で足したこと (2026-12-03)
 
 `remote-sensing-comparability` に、指標の時点間の差 (`scripts/index_change.py`)、閾値の分類 (`scripts/classify_raster.py`)、区域の集計 (`scripts/zonal_summary.py`) を足した (`references/index-change.md`、`assets/thresholds-dnbr-key-benson.json`)。差は、同じ反射率の時間の比較が pass のときだけ出し、2 つの指標の反射率を比較の前と後のファイルに帯の役割ごとに結ぶ (RS-07 の申し送りの照合)。符号と尺度、閾値の表の出典と限界、最小の有効画素の数に既定値は無い。変化の検出 (差を地表の変化と判定すること)、閾値の較正、撮影の選び方は、まだ無い。実データでは、東京の 2 つの日付の比較が位置合わせの証拠の無さで abstain になり、差も abstain になった。
+
+## RS-09 で実装したこと (2026-12-04)
+
+新しいスキル `map-area-estimation` を足した (`scripts/area_estimate.py`、`references/stratified-area-estimation.md`、`references/accuracy-assessment.md`、`references/sampling-and-response-design.md`、`assets/area-estimate-spec-example.json`、`assets/olofsson-2014-example.json`)。分類した地図の画素を数えた面積 (`mapped_area`) と、確率標本の参照ラベルで誤りを調整した面積 (`error_adjusted_area_estimate`) を、別の名前で出す。扱う設計は、有限母集団、等積の評価単位、地図のクラスを層にした層別の非復元単純無作為抽出、排他的な分類だけ。抽出はしない (設計済みの標本を受け取る)。
+
+| 項目 | 実装したこと | 確かめ方 | 状態 |
+|---|---|---|---|
+| RS-ACC-01 | 面積の割合の誤差行列 (式 (4))、全体、利用者、生産者の精度と、誤分類と見落としの誤り。分散は層ごとの有限母集団補正を含み、原著の式 (5)〜(7) の補正なしの形を並べる。生産者精度の分散は比の線形化 (式 (7) に補正) | 2 層の手計算、原著の Table 8 と 9 と第 5 節の再計算、全標本の列挙 (全体と利用者は不偏、生産者は不偏でない)、samplics 0.6.0 との照合 (相対 10⁻⁸) | 実装済み |
+| RS-AREA-01 | 地図の面積と調整した面積と、補正ありと補正なし (式 (10)) の SE、正規近似の区間。全数の層、標本 1 の層、標本の無い層、標本に無いクラス、範囲を超える区間を書き分ける | 既知解、列挙 (面積の割合と分散の推定の不偏)、被覆率の模擬 (十分な標本 0.933、まれなクラス 0.458)、28 の変異のテスト | 実装済み |
+| RS-AREA-02 | 標本が無ければ地図の面積だけを出し、終了コード 4。標本の無い層があっても調整した面積を出さない。別の地図製品の参照と、学習に使った参照は止まる | テスト、実データ (WorldCover、東京の窓) | 実装済み |
+| RS-AREA-03 | 評価単位の面積の求め方 (等積の投影、縮尺の誤差の上限、出典の記述) と根拠を必須にする。経緯度は止まる。地図のラスタを渡すと、層の単位を数え、pyproj の面積の縮尺を 5 × 5 点で確かめ、NoData を除いた単位として会計する | テスト (EPSG:6933、UTM 54N)、実データ (経緯度は止まり、ランベルト正積方位図法で数えた) | 実装済み |
+| RS-ACC-03 | 応答の設計の項目 (参照の源、判読の手順、一致の規則、学習との独立とその根拠、参照が地図より正確な根拠、別の地図製品でないこと) を必須にする。中身は記録だけ | テスト (欠けたら止まる) | 一部 (参照ラベルの記録の形と判読者の一致は無い) |
+| RS-ACC-02 | 無し (標本の大きさと層への割り当ての計画) | | 未実装 |
+
+原著との照合: Table 9 は小数 4 桁で全て一致し、第 5.2.2 節の 4 クラスの面積と区間は丸めの範囲で一致した。本文の食い違いは 3 つ。S(Â_1) の 34,097 画素は 34,907 の誤植 (本文の半幅 68,418 画素は 34,907 と合う)。森林減少の面積の 0.024 × 10,000,000 = 235,086 は、2 回丸めた割合と丸める前の画素の数が混ざっている。森林増加と維持された非森林の生産者精度の半幅 (本文 0.23 と 0.01) は、式 (7) と samplics の両方で 0.254 と 0.018 になり、再現できなかった。推定式は変えていない。
+
+実データ: 既存の課題で使う ESA WorldCover 2021 (v200) の東京の窓には、確率標本で集めた独立の参照ラベルが無いので、調整した面積は推定していない。別の土地被覆の製品を正解とせず、無作為な座標を作って評価したともしていない。経緯度のラスタは止まり、ランベルト正積方位図法に投影すると地図の面積だけを出した (市街地 58.49 km²、合計 80.45 km²。経緯度の格子の楕円体の面積と +0.1%)。公開された確率標本の参照データは、この作業では探して入手していない。
 
 ## 対応状態の言葉
 
@@ -1013,7 +1030,7 @@ QA と対象の画像が同じ原製品から来たことは、製品 ID の一�
 - 既存: `spatial-sampling-design/scripts/sample_points.py` (層別の抽出と、地点ごとの包含確率と設計の重み。重みで Horvitz-Thompson の平均を出すよう説明している)、`spatial-sampling-design/scripts/sample_size.py` の `n_stratified`、`data-quality-audit/scripts/filter_audit.py` の `wilson` (標本の割合の区間)
 - 確認できたこと: 地図のクラスを層にした抽出と、設計の重みは作れる。混同行列から、層の重みで面積の割合と精度を推定するスクリプトは無い
 - 不足: 層別の推定量 (層 i の重み W_i = 地図のクラス i の面積の割合、標本の n_ij から、面積の割合 p_j = Σ_i W_i n_ij / n_i.、利用者精度、生産者精度、全体の精度と、それぞれの標準誤差)
-- 根拠: Olofsson et al. (2014) の要旨 (確率標本、信頼区間、面積は標本の参照の分類から推定する)。式は原著の本文で照合していない
+- 根拠: Olofsson et al. (2014) の要旨 (確率標本、信頼区間、面積は標本の参照の分類から推定する)。式は RS-09 で原著の本文と照合した
 - 未検証: 式と、原著の数値例 (原著の本文の数値例で、スクリプトの既知解のテストを作る)
 - 統合先: 面積の推定のスキル
 - 実装: 混同行列 (層 × 参照) と層の面積から、面積の割合、面積、精度、標準誤差、95% 区間を出すスクリプト
@@ -1247,7 +1264,7 @@ QA と対象の画像が同じ原製品から来たことは、製品 ID の一�
 
 ## 引き継ぎ
 
-- 次の実装の最初に、Olofsson et al. (2014) の本文を入手して式と数値例を照合する。照合までは、面積の推定のスクリプトの既知解は手計算の例だけにする。
+- (RS-09 で済んだ) Olofsson et al. (2014) の本文を入手して式と数値例を照合する。
 - Earth Search の `earthsearch:boa_offset_applied` の公式の定義を確かめる。分かるまでは、値で確かめる手順 (同じ撮影の別の配信元、負の反射率の割合) を正とする。
 - SCL のクラス 2 の定義が処理基準で変わったかを、製品仕様書の版ごとに確かめる。
 - 新しいスキルを足したら、`evals/trigger_cases.yaml` に発火のケースを足す (今はスキルが無いので足していない)。

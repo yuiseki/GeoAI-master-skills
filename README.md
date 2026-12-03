@@ -72,6 +72,7 @@ Google の Geospatial Analytics Playground (POI、道路の交通、通りの画
 | DEM から傾斜 (度か %)、方位、区域ごとの急な所の割合、標高帯の面積、ある地点から見える範囲を求めたい。地形の計算がおかしい原因を探したい | terrain-hydrology |
 | 2 時点の土地被覆の分類図から、あるクラスから別のクラスへ変わった面積を求めたい | raster-data-integration |
 | 光学衛星画像の 2 時点の指標の差 (dNBR、dNDVI)、閾値の区分ごとの面積、区域ごとの NDVI の平均を求めたい | remote-sensing-comparability |
+| 分類した地図 (土地被覆、森林の変化、浸水域) のクラスの面積を、標本の参照ラベルで誤りを調整し、区間と精度つきで出したい | map-area-estimation |
 | 旧市町村の人口を新市町村へ、メッシュの統計を行政区へ、境界の違う区域へ移したい | areal-interpolation、analysis-unit-design |
 | 結論が単位の取り方に左右されないか確かめたい | robustness-analysis、analysis-unit-design |
 | どのデータを使えるか探したい | dataset-discovery、data-variable-semantics |
@@ -97,7 +98,7 @@ Google の Geospatial Analytics Playground (POI、道路の交通、通りの画
 | 共通の準備 | 空間の関係を決める | 誰を誰の近傍とし、どう重みを付けるか。その選び方で結論が変わるか | spatial-weights-design |
 | 問いに応じた分析 | 予測して、評価を疑う | 基準は。評価の分け方は。点数は信じてよいか。どこまで良くなりうるか | eda-and-baseline、cross-validation-design、spatial-data-modeling、time-series-forecasting、spatiotemporal-modeling、spatial-interpolation、grid-risk-mapping、trajectory-prediction、spatial-gnn、leakage-audit、noise-ceiling-analysis、uncertainty-estimation、model-explanation |
 | 問いに応じた分析 | 構造を探す | 近い単位どうしで似ているか。群はあるか。外れはあるか。点は集まっているか。点はどんな過程から生まれたか | spatial-autocorrelation、clustering-analysis、dimensionality-reduction、anomaly-detection、point-pattern-analysis、spatial-process-modeling |
-| 問いに応じた分析 | 画像の変化を測る | 出来事の前と後で、SAR の後方散乱はどこでどちら向きに変わったか。その変化は記録と合うか。画素を水か否かに分けるモデルは、場面ごとのしきい値を上回るか | sar-change-detection、image-segmentation |
+| 問いに応じた分析 | 画像の変化を測る | 出来事の前と後で、SAR の後方散乱はどこでどちら向きに変わったか。その変化は記録と合うか。画素を水か否かに分けるモデルは、場面ごとのしきい値を上回るか。分類した地図のクラスの面積は、誤りを調整するとどれだけで、どれだけ確かか | sar-change-detection、image-segmentation、map-area-estimation |
 | 問いに応じた分析 | ネットワークと最適化 | 実際に歩いて何分か。道の無い面を進むと何分か。施設の容量は需要に足りるか。施設をどこに置くか | spatial-network-analysis、land-cover-cost、raster-cost-distance、spatial-accessibility-analysis、spatial-optimization |
 | 問いに応じた分析 | 因果の効果を推定する | 識別できると判定した効果は、どれだけか、どれだけ確かか。重なりと重みとバランスは足りているか | causal-estimation (調整の集合で識別する型だけ。因果を問う の後に来る) |
 | 結論を疑う、残す | 頑健性と報告 | 結論は、単位、分け方、標本、設定を変えても保たれるか。図や地図にどう描くか。どう成果物に残すか。依頼がある場合に論文化するか | robustness-analysis、analysis-visualize、analysis-reporting、research-paper-writing (論文執筆のみ) |
@@ -132,6 +133,7 @@ Google の Geospatial Analytics Playground (POI、道路の交通、通りの画
 まだ無いもの (いずれ足す候補):
 - 因果の効果の推定のうち、観察のデータでの波及の効果と、時間で変わる処置。
 - MCMC のうち NUTS、BYM2 の共変数。
+- 分類した地図の面積の推定のうち、標本の大きさと層への割り当ての計画、地図のクラスと違う層や集落の標本の推定量、正規近似でない区間。
 - 分離できない時空間の共分散、大きなデータでのガウス過程の近似、三角形の網や時空間の SPDE。
 - LGCP の潜在の場そのものの推定、説明変数のある Cox 過程と Gibbs 過程、時間で変わる Hawkes の背景。
 - 最適化のうち、整数計画の容量のある施設配置、CP-SAT、多目的 (パレート、ε 制約)、下限と無作為な配置を基準にした評価。

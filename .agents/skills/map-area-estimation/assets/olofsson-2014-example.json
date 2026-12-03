@@ -1,0 +1,37 @@
+{
+ "schema_version": 1,
+ "note": "The hypothetical forest change example of Olofsson et al. (2014), Section 5 and Table 8, transcribed from the article (Remote Sensing of Environment 148: 42-57, doi:10.1016/j.rse.2014.02.015). The map, the sample and the reference labels are hypothetical. Only the aggregated sample counts are published, so duplicate units and per-unit inclusion probabilities cannot be checked.",
+ "target": {"quantity": "area of each forest change class, 2000 to 2010", "purpose": "reproduce the published example"},
+ "region": {"name": "hypothetical region of interest", "description": "not a real place"},
+ "period": {"start": "2000", "end": "2010"},
+ "population": {"definition": "all Landsat pixels of the hypothetical change map (10,000,000 pixels)", "excluded": []},
+ "assessment_unit": {"type": "pixel", "area": 0.09, "area_unit": "ha", "area_method": "stated_by_source",
+                     "rationale": "the article states a 30 m x 30 m Landsat pixel; a hypothetical map has no CRS to check"},
+ "classes": [
+  {"code": "1", "name": "deforestation", "definition": "forest in 2000, non-forest in 2010"},
+  {"code": "2", "name": "forest gain", "definition": "non-forest in 2000, forest in 2010"},
+  {"code": "3", "name": "stable forest", "definition": "forest in 2000 and 2010"},
+  {"code": "4", "name": "stable non-forest", "definition": "non-forest in 2000 and 2010"}
+ ],
+ "strata": [
+  {"code": "1", "units": 200000, "area": 18000},
+  {"code": "2", "units": 150000, "area": 13500},
+  {"code": "3", "units": 3200000, "area": 288000},
+  {"code": "4", "units": 6450000, "area": 580500}
+ ],
+ "map": {"nodata": null, "provenance": "hypothetical Landsat ETM+ change map (Olofsson et al. 2014, Section 5)"},
+ "sampling_design": {"type": "stratified_simple_random_without_replacement", "probability_sample": true,
+                     "strata_are_map_classes": true, "allocation": "75, 75, 165, 325 (Alloc2 of Table 5)",
+                     "selection_record": "not published (hypothetical example)",
+                     "rationale": "Section 5.1: stratified random sampling with the map classes as strata", "deviations": []},
+ "response_design": {"reference_source": "Landsat with Google Earth imagery (hypothetical, Section 5.2)",
+                     "labeling_protocol": "manual inspection by three analysts (Section 5.2)",
+                     "agreement_rule": "map label equals the reference label", "is_another_map_product": false,
+                     "independent_of_training": true,
+                     "independence_evidence": "stated by the article for the hypothetical example",
+                     "why_more_accurate": "Section 5.2: manual interpretation with higher resolution imagery is assumed more accurate than supervised classification"},
+ "samples": {"form": "counts", "rows_are_strata": true,
+             "counts": [[66, 0, 5, 4], [0, 55, 8, 12], [1, 0, 153, 11], [2, 1, 9, 313]]},
+ "confidence_level": 0.95,
+ "provenance": {"source": "Olofsson et al. (2014) Table 8, read from the article PDF (SHA-256 1283977ab5b9ad3055ad43849e2490606315748cf6770736b785f2a3d1b9b651) on 2026-12-04"}
+}

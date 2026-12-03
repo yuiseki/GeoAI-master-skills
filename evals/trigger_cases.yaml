@@ -329,6 +329,37 @@
   prompt: 山火事の前と後の Sentinel-2 の撮影から dNBR を作り、焼損度の区分ごとの面積を火災の範囲の中で出したい。区分の閾値の出典と、後の撮影をどう選んだかも残したい。
   expect: [remote-sensing-comparability, remote-sensing-comparability/references/index-change.md]
 
+- id: r9-map-area
+  kind: implicit
+  prompt: 土地被覆の分類図から、クラスごとの面積を報告書に載せたい。画素を数えた面積をそのまま載せてよいのか、分類の誤りを考えると何が要るのかを知りたい。
+  expect: [map-area-estimation, map-area-estimation/references/stratified-area-estimation.md]
+
+- id: r9-forest-loss-adjusted
+  kind: implicit
+  prompt: 森林の減少の地図で、減少と分類された画素は 2 万画素あった。地図の層ごとに無作為に選んだ点を高解像度の画像で判読した結果もある。分類の誤りを調整した森林の減少の面積を求めたい。
+  expect: [map-area-estimation, map-area-estimation/references/stratified-area-estimation.md,
+           map-area-estimation/references/sampling-and-response-design.md]
+
+- id: r9-stratified-accuracy
+  kind: explicit
+  prompt: 浸水域の分類図の精度を、地図のクラスを層にした層化無作為標本で評価したい。全体の精度、利用者精度、生産者精度を、面積の割合で重みを付けた誤差行列から出したい。
+  expect: [map-area-estimation, map-area-estimation/references/accuracy-assessment.md]
+
+- id: r9-area-interval
+  kind: implicit
+  prompt: 市街地の拡大の地図と、層別に選んだ 300 地点の参照の判読がある。拡大した面積の 95% 信頼区間を出したい。標本の中に拡大が 1 つも無かった層もある。
+  expect: [map-area-estimation, map-area-estimation/references/stratified-area-estimation.md]
+
+- id: r9-no-sample
+  kind: implicit
+  prompt: 分類済みの土地被覆の地図はあるが、参照の標本は無い。別の全球の土地被覆の製品を正解として使えば、分類の誤りを調整した森林の面積を出せるか知りたい。
+  expect: [map-area-estimation, map-area-estimation/references/sampling-and-response-design.md]
+
+- id: n7-polygon-area
+  kind: negative
+  prompt: 区の境界のポリゴンから、区ごとの面積を平方キロメートルで計算したい。
+  forbid: [map-area-estimation]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。
