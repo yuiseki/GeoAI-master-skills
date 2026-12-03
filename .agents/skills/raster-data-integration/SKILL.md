@@ -7,6 +7,24 @@ description: 数値やクラスのコードを持つ機械可読なラスタ (�
 
 ラスタの集計は、黙って値の意味を変える。人口を平均すると人口でなくなり、クラスのコードを補間すると存在しないクラスができ、NoData を 0 と読むと平均が下がる。処理の前に、画素が何を表すかを決め、それに合う方法だけを使う。
 
+## すぐ使う
+
+- 使う依頼: 人口、標高、土地被覆などの値の決まったラスタを、区域や格子や点に集計する (`scripts/aggregate_raster.py`)。2 時点の土地被覆の分類図の遷移の行列、特定のクラスから特定のクラスへの面積、区域ごとの遷移 (`scripts/land_cover_transition.py`)。
+- 使わない依頼: 衛星画像の反射率や分光指標 (別の手順)、分類そのもの。
+- 入力: GeoTIFF。遷移には 2 つの分類図と、それぞれの分類体系の JSON (名前、版、コードと名前)。
+- 実行 (遷移):
+
+  ```sh
+  uvx --with numpy --with rasterio --with pyproj --with geopandas --with pyogrio --with shapely --with pandas \
+    python scripts/land_cover_transition.py tmp/lc_2001.tif tmp/lc_2021.tif --before-scheme tmp/scheme.json \
+    --after-scheme tmp/scheme.json --area-unit acre --group forest=41,42,43 --group developed=21,22,23,24 \
+    --from-group forest --to-group developed --zones tmp/county.gpkg --zone-id name --out-dir tmp/transition
+  ```
+
+- 必ず決める引数: 集計なら量の種類 (`--kind`) と画素の規則。遷移なら 2 つの体系 (`--before-scheme`、`--after-scheme`)、面積の単位 (`--area-unit`)、体系か版が違えば `--crosswalk` か `--same-classes-rationale`。
+- 出力: CSV と GeoParquet (集計)、行列と長い形の CSV と報告の JSON (遷移)。
+- 成否: 終了コード 0 で書けた。1 は中断 (格子の違い、整数でない分類、体系に無いコード、版の違いの根拠なし)。再標本化して回避しない。
+
 ## 扱う範囲
 
 扱うのは、値の意味がすでに決まっているラスタ。人口の格子、標高、土地被覆のクラスの地図、気温や降水量の格子、距離や密度や確率の連続値。GeoTIFF や COG で配られることが多い。人工衛星から作られたものでもよい。分類済みの土地被覆の地図は扱う。
@@ -22,6 +40,7 @@ description: 数値やクラスのコードを持つ機械可読なラスタ (�
 | [zonal-aggregation](references/zonal-aggregation.md) | 面 (行政区、格子) に集計するとき (手順 5〜7 の前) | 面への集計。画素を面に入れる規則、交差の面積と近似の差、境界の画素、総量の保存、解像度による違い (実測) |
 | [time-aggregation](references/time-aggregation.md) | 月ごと、日ごとのラスタを期間 (年、季節) にまとめるとき (手順 8 の前) | 月ごと、日ごとのラスタを期間にまとめる。量、率、状態、月の長さ、欠けたスライス、時間帯、空間と時間の順序 |
 | [regular-grid](references/regular-grid.md) | 単位が細かい規則格子のとき (手順 5 の前) | 単位が細かい規則格子 (100 万セルなど) のとき。画素の中心をセルに入れる方法と、画素とセルの大きさが近いときのまだら (`scripts/raster_to_grid.py`) |
+| [land-cover-transition](references/land-cover-transition.md) | 2 時点の分類図の遷移 (森林から市街地へ、など) を数えるとき | 格子と体系と版の検査、対応表、クラスの束、区域、面積 (投影と楕円体)、行列の縁の検査、既知解、numpy と aggregate_raster との照合、実データ (WorldCover の版の違い) |
 
 ## 手順
 
@@ -62,6 +81,13 @@ description: 数値やクラスのコードを持つ機械可読なラスタ (�
 ## 面積と CRS
 
 経緯度の度を面積に使わない。経緯度のラスタでは、画素の面積は緯度で変わる (1 度の画素は、赤道で約 12,300 km²、北緯 60 度で約半分)。`aggregate_raster.py` は、画素の面積を楕円体の上で行ごとに測る。投影されたラスタでは、CRS の長さの単位をメートルに直して測る。単位の面積は、単位の多角形を経緯度に直して、楕円体の上で測る。
+
+遷移のテストは次のとおり (照合は numpy と aggregate_raster.py、`GEOAI_REALDATA=1` で WorldCover の都心)。
+
+```sh
+uvx --with numpy --with rasterio --with pyproj --with geopandas --with pyogrio --with shapely --with pandas --with pytest pytest -q scripts/test_land_cover_transition.py
+uvx --with numpy --with rasterio --with pyproj --with geopandas --with pyogrio --with shapely --with pandas --with pyarrow --with 'duckdb>=1.5.5' --with pytest pytest -q -s scripts/test_land_cover_transition_crosscheck.py
+```
 
 ## 書き出すもの
 

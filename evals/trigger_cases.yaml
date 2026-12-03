@@ -319,6 +319,11 @@
   prompt: 国勢調査の小地域ごとの住所点の密度が、隣り合う小地域どうしで似ているかを、隣接の重みの Moran's I と、正規性を仮定した z 値で答えたい。点の無い小地域も含める。
   expect: [spatial-autocorrelation, spatial-autocorrelation/references/global-moran-test.md]
 
+- id: g7-land-cover-transition
+  kind: implicit
+  prompt: 2001 年と 2021 年の土地被覆の分類図がある。2001 年に森林だった所のうち、2021 年に開発地になった面積をエーカーで、郡の範囲の中だけ出したい。
+  expect: [raster-data-integration, raster-data-integration/references/land-cover-transition.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。

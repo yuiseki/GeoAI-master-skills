@@ -243,6 +243,7 @@
     - [x] `references/address-systems.md`: 規則の JSON、米国の通りの住所と日本の街区レベルの規則、既知解、usaddress との照合、実データ (神奈川県の学校と位置参照情報)
     - [ ] 米国の郡の実際の住所点での確認、号 (建物) の位置、ほかの国の住所体系
   - [x] `raster-data-integration`: 意味の決まったラスタ (人口、標高、土地被覆のクラスなど) を、点、格子、行政区に、NoData と範囲外を分けて集計し、総量と解像度による違いを確かめる。衛星画像の解析は扱わない
+    - [x] `references/land-cover-transition.md`: 2 時点の分類図の遷移 (land_cover_transition.py)。格子、整数、体系と版、対応表、束、区域、面積、行列の縁、numpy と aggregate_raster との照合、実データ (WorldCover の都心)
     - [x] `references/raster-semantics.md`
     - [x] `references/resampling.md`
     - [x] `references/zonal-aggregation.md`
