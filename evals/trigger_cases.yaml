@@ -314,6 +314,11 @@
   prompt: 県の範囲の学校の点が、集まっているか散らばっているかを、平均最近隣距離の比と z 値で答えたい。同じ位置に重なった記録もある。
   expect: [point-pattern-analysis, point-pattern-analysis/references/ann.md]
 
+- id: g6-moran-contiguity
+  kind: implicit
+  prompt: 国勢調査の小地域ごとの住所点の密度が、隣り合う小地域どうしで似ているかを、隣接の重みの Moran's I と、正規性を仮定した z 値で答えたい。点の無い小地域も含める。
+  expect: [spatial-autocorrelation, spatial-autocorrelation/references/global-moran-test.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。

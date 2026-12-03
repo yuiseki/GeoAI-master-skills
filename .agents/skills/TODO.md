@@ -395,6 +395,7 @@
     - [x] 行ごとの部分依存の曲線 (ICE)
 - 構造を探す (6 / 6)
   - [x] `spatial-autocorrelation`: 単位に付いた値が近い単位どうしで似ているかを測る (Moran's I、コレログラム、局所 Moran)
+    - [x] `references/global-moran-test.md`: 隣接 (queen、rook) の重みの全体の Moran's I と、正規性の仮定の解析的な検定 (moran_global.py)。島、ID の結合、esda との照合、実データ (神奈川県の学校の密度)
     - [x] `references/getis-ord.md`: Getis-Ord Gi* のホットスポット
     - [x] `references/adjacency-weights.md`: 境界を共有するかで取る近傍の重み (Queen と Rook、島、成分。contiguity.py)
     - [x] Getis-Ord General G: 高い値どうしが集まるかの全体の検定。Moran's I と問いが違うこと、期待値を下回っても低い値の集まりとは読めないことを合成データで示した (references/getis-ord.md)

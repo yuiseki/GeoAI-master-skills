@@ -7,6 +7,23 @@ description: 単位に付いた値 (目的変数、特徴量、モデルの残�
 
 近い単位どうしの値が似ている度合いを測る。正なら似た値が固まり、負なら高い値と低い値が交互に並び、0 付近なら場所と値が無関係。
 
+## すぐ使う
+
+- 使う依頼: 区域 (多角形) の値が、隣の区域どうしで似ているか。隣接 (queen、rook) の重みの全体の Moran's I と、正規性の仮定の z と p (`scripts/moran_global.py`)。点や重心の距離の近傍、コレログラム、LISA、置換の p (`scripts/spatial_autocorrelation.py`)。
+- 使わない依頼: 点そのものが集まっているか (点のパターンは別の手順)、空間回帰。
+- 入力: CRS の付いた多角形と、その列の値か、ID で結ぶ CSV の値。
+- 実行 (隣接の重み):
+
+  ```sh
+  uvx --with numpy --with shapely --with geopandas --with pyogrio --with pandas python scripts/moran_global.py \
+    tmp/tracts.gpkg --id geoid --values tmp/density.csv --values-id geoid --value density_per_km2 \
+    --contiguity queen --standardization row --islands stop --out tmp/moran.csv
+  ```
+
+- 必ず決める引数: 隣接 (`--contiguity queen|rook`)、標準化 (`--standardization row|binary`)、島の扱い (`--islands stop|keep|drop`)。
+- 出力: 1 行の CSV (n、I、E[I]、正規性の分散、z、p。置換を求めれば p_permutation を別の列) と、報告の JSON (S0、S1、S2、隣の数、島、連結成分、検定の種類)。
+- 成否: 終了コード 0 で書けた。1 は中断 (ID の重複や欠け、値の欠け、島で stop、値が一定)。全ての単位が互いに隣なら z と p は NaN (報告の degenerate)。
+
 ## 手順
 
 1. 測る値と、問いを書く。「平均寿命は近い国どうしで似ているか」「モデルの残差に空間の偏りが残っていないか」。残差は、交差検証の外側の予測 (各行を、その行を学習に使わなかったモデルで予測した値) を目的変数から引いて作る。学習に使った行の予測では、残差の偏りが小さく見える。
@@ -120,6 +137,13 @@ WDI の 2022 年の平均寿命 (207 か国、位置は Natural Earth の `LABEL
 - 相関の符号は変わらない。変わるのは、区間をどこまで信じてよいかの言い方。
 - 空間ブロック、または上位の単位 (都道府県など) ごとに抜き直した区間を併記する。iid の区間だけを出すなら、空間依存を無視していて狭すぎると書く。
 - 変数それぞれの Moran's I (または、相関でなく回帰なら残差の I) を書く。
+
+隣接の重みの解析的な検定の定義、既知解、esda との照合、実データ (神奈川県の学校の密度) は [references/global-moran-test.md](references/global-moran-test.md)。テストは次のとおり。
+
+```sh
+uvx --with numpy --with shapely --with geopandas --with pyogrio --with pandas --with pytest pytest -q scripts/test_moran_global.py
+uvx --with numpy --with shapely --with geopandas --with pyogrio --with pandas --with esda --with libpysal --with pytest pytest -q -s scripts/test_moran_global_crosscheck.py
+```
 
 ## 書き出すもの
 
