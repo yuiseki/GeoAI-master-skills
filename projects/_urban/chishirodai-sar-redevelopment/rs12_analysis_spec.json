@@ -96,7 +96,7 @@
   "SITE": "pixels whose centre is inside labels/site.geojson (EPSG:32654)",
   "CTRL": {
    "worldcover": "ESA WorldCover 2021 v200 class 50 at the pixel centre",
-   "tile_label": "labels/labels.csv value 0 for the zoom 16 tile containing the pixel centre",
+   "tile_label": "labels/labels.csv value 0 for the zoom 16 tile containing the pixel centre; NA and unlabelled tiles excluded",
    "max_distance_from_site_centroid_m": 1500,
    "min_distance_from_site_outline_m": 100,
    "min_pixels": 1000,
@@ -106,12 +106,20 @@
    "site_buffer_m": 200,
    "tile_labels_excluded": [
     1,
-    2
+    2,
+    "NA",
+    "unlabelled"
    ],
    "worldcover_classes_excluded": [
     80
    ],
    "stable_feature_rationale": "roads and roofs of urban tiles judged unchanged (label 0) between FY2019 and FY2024 photos; water and known changes excluded; small changes left to the window rules"
+  },
+  "label_limits": {
+   "labeller": "a single AI model (Claude), one visual judgment; no independent interpreters, no agreement measured; the site's change was known before labelling",
+   "value_0": "no change visible in the photos at zoom 16 tiles; not a guarantee of no change (1 to 2 buildings can be missed)",
+   "unlabelled": "tiles without a label (the 24 edge tiles, NA) and areas outside the labelled tiles are not treated as stable: excluded from CTRL and from registration windows",
+   "registration_region": "the stability of the registration windows is an assumption from these labels, not verified; the window rules cannot remove changes that keep a high correlation"
   }
  },
  "audit": {
@@ -126,7 +134,12 @@
   "AUD-09": "standardization by the standard deviation over all used dates",
   "AUD-10": "seasonality and changes of processing baseline around the break",
   "AUD-11": "observation interval around the change point",
-  "raw_files": "artifacts/_urban/chishirodai-sar-redevelopment/raw/ checked against MANIFEST_s2.json; missing or mismatching files make the item 'not reproducible', never refetched as a substitute"
+  "raw_files": "artifacts/_urban/chishirodai-sar-redevelopment/raw/ checked against MANIFEST_s2.json; missing or mismatching files make the item 'not reproducible', never refetched as a substitute",
+  "existing_data_scope": {
+   "extent": "the existing optical raw files cover the SITE outline plus 300 m only, not the 1500 m CTRL",
+   "ctrl_audits": "AUD-04 and AUD-07 for CTRL use the CTRL pixels inside that box only: recorded as 'partial audit' with the count and share of CTRL pixels covered; 'not verifiable' if the box holds no CTRL pixel",
+   "no_substitution": "data newly fetched in RS-12b are never used in place of the old study's raw data for the audit; the same counts on new data are recorded as part of the main analysis"
+  }
  },
  "selection": {
   "baseline_investigation": {
@@ -182,17 +195,51 @@
    "day-of-year difference, ascending",
    "before sensing time, ascending",
    "after sensing time, ascending",
-   "collection: planetary-computer before earth-search"
+   "collection: planetary-computer before earth-search",
+   "before product id (s2:product_uri), ascending",
+   "after product id, ascending",
+   "before STAC item id, ascending",
+   "after STAC item id, ascending"
   ],
   "eligibility_order": [
    "product check and reflectance conversion exit 0",
    "quality mask: SITE kept >= 0.90 and CTRL kept >= 0.80 on each date",
    "registration pass for B04 and B08",
-   "comparison overall pass with coverage measured_all_bands"
+   "comparison overall pass with coverage measured_all_bands",
+   "final valid share: AOI x common valid mask x both dates' index valid masks (after the denominator check) covers >= 0.90 of SITE and >= 0.80 of CTRL, counted from the 0/1 masks only"
   ],
   "max_pairs_examined": 10,
   "on_no_eligible_pair": "not analysable; reported with every examined pair's failing step and reason; conditions not relaxed",
-  "index_computed_only_after_eligibility": true
+  "rank_note": "unique even for several products of one sensing time; candidates are re-sorted by these keys, never taken in the STAC response order",
+  "final_valid_share": {
+   "SITE_min": 0.9,
+   "CTRL_min": 0.8,
+   "computed_from": [
+    "common_valid_mask.tif",
+    "spectral_index_valid_mask.tif (before)",
+    "spectral_index_valid_mask.tif (after)",
+    "analysis AOI"
+   ],
+   "values_not_read": [
+    "dNDVI",
+    "NDVI",
+    "direction of change",
+    "class shares of SITE and CTRL"
+   ]
+  },
+  "on_failure_at_any_step": "the pair is discarded and the next candidate is examined; discarded pairs count toward the 10 (including failures at the final valid share)",
+  "not_used_for_eligibility": [
+   "dNDVI values",
+   "NDVI values",
+   "direction of change",
+   "SITE and CTRL class shares"
+  ],
+  "dndvi_read_only_after_pair_fixed": true,
+  "record_per_examined_pair": [
+   "failing step and reason",
+   "SITE and CTRL kept shares at step 2",
+   "SITE and CTRL final valid shares at step 5"
+  ]
  },
  "main_analysis": {
   "id": "M",
@@ -388,18 +435,18 @@
    "else": "conditional, listing products and bands, with S-RAD"
   },
   "Q2": {
-   "large_change_if": [
-    "|SITE mean NDVI difference| >= 0.02",
-    "SITE valid share difference >= 0.05",
-    "or the Q4 conclusion changes with the policy on the M pair"
-   ]
+   "descriptive_indices": {
+    "share_of_dates_with_SITE_mean_NDVI_difference_ge": 0.02,
+    "share_of_dates_with_SITE_valid_share_difference_ge": 0.05,
+    "note": "descriptive; no pass or fail threshold"
+   },
+   "conclusion_impact": "whether the Q4 judgement (distinguishable, not distinguishable, not analysable) changes with the mask policy on the M pair (and the S-PB pair); reported as an impact on the conclusion"
   },
   "Q3": {
    "conditions_met_if": [
-    "an eligible pair passes the four steps",
-    "SITE computed-change pixels >= 0.90 of SITE"
+    "an eligible pair passes the five steps (step 5: final valid share SITE >= 0.90, CTRL >= 0.80)"
    ],
-   "else": "not analysable with the stopping step"
+   "else": "not analysable, with the stopping step of every examined pair"
   },
   "Q4": {
    "primary_threshold": 0.1,
@@ -415,20 +462,29 @@
    "all_required": true
   },
   "Q5": {
-   "max_abs_days_from_D_opt_all_versions": 60,
+   "max_abs_days_from_D_opt_computed_versions": 60,
    "max_bracket_gap_days_V4_V5": 60,
-   "else": "not robust; 'undecidable' if versions cannot be built"
+   "required_versions": [
+    "V4",
+    "V5"
+   ],
+   "not_computable": "each version not computed is listed with its reason (raw file missing, SHA-256 mismatch, fewer than 5 dates per segment); the judgement covers the computed versions only; if V4 or V5 cannot be computed the result is 'undecidable' and the computed versions are described",
+   "scope": "robustness relative to the existing estimate D_opt only; not agreement with the true demolition date and not an independent accuracy check (the true date is unknown)",
+   "else": "not robust"
   },
   "Q6": {
-   "verifiable_if": [
-    "every RS-12b output has provenance",
-    "SHA-256 chain from final outputs to original products",
-    "rerun reproduces the SHA-256 of the M change and class rasters"
-   ]
+   "parts": {
+    "candidates": "item and pair lists, eligibility, failing steps and reasons recorded, and the rerun gives the same lists and eligibility",
+    "provenance": "every output made has provenance traceable by SHA-256 to the original products",
+    "rasters": "if the M change and class rasters were made, the rerun reproduces their SHA-256"
+   },
+   "when_main_not_analysable": "candidates and provenance are still evaluated; rasters 'not verified' if no M raster was made",
+   "S-PB": "if S-PB rasters were made, their reproducibility is evaluated separately and is not a success of the main analysis",
+   "verifiable_if": "every evaluable part holds; parts that could not be evaluated are listed"
   }
  },
  "not_success": [
-  "SITE valid pixels below 0.90 (mask or computed change)",
+  "SITE valid pixels below 0.90 (mask kept share or final change valid share); CTRL final change valid share below 0.80",
   "registration fail or abstain for B04 or B08; alignment not pass or coverage not measured_all_bands",
   "processing baseline, satellite, sensor or orbit difference not resolved (processing or sensor check not pass, or no eligible pair)",
   "CTRL changes comparably (Q4 (c) not met)",
@@ -474,5 +530,28 @@
   "labels/",
   "scripts/",
   "outputs/ (existing files)"
+ ],
+ "change_log": [
+  {
+   "date": "2026-12-04",
+   "stage": "RS-12a-fix",
+   "after_seeing": "plan review by the requester; no new observation (pixel values, STAC search, metadata) read; RS-12b not started",
+   "changes": [
+    "eligibility step 5: final valid share",
+    "Q2 split into two descriptive indices and the Q4 impact",
+    "Q5 scope and not computable versions",
+    "Q6 parts, not analysable case, S-PB separately",
+    "final rank keys: product id and item id",
+    "existing data audit scope",
+    "label limits; NA and unlabelled tiles excluded from CTRL and registration windows"
+   ],
+   "unchanged": [
+    "periods of M and S-PB",
+    "thresholds",
+    "registration tolerance and rules",
+    "comparison conditions",
+    "max 10 pairs"
+   ]
+  }
  ]
 }
