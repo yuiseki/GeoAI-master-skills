@@ -1,0 +1,55 @@
+{
+ "step": "R12-004 S-REPRO",
+ "data": "re-acquired (not the old raw data; identity not checkable)",
+ "search": {
+  "old_items": 718,
+  "new_items": 718,
+  "old_used_items_missing_from_new_search": []
+ },
+ "dates": {
+  "old": 436,
+  "new": 436,
+  "only_old": [],
+  "only_new": [],
+  "both": 436,
+  "same_item_chosen": 436,
+  "other_item_chosen": []
+ },
+ "max_abs_reflectance_difference": {
+  "max": 0.19796,
+  "dates_above_1e-5": 1
+ },
+ "break": {
+  "old": {
+   "D_opt": "2023-10-16",
+   "last_date_before": "2023-08-25",
+   "dates_used": 436,
+   "dates_in_W": 289,
+   "items_below_80pct_clear": 239,
+   "site_pixels": 363
+  },
+  "new": {
+   "D_opt": "2023-10-16",
+   "last_date_before": "2023-08-25",
+   "dates_used": 436,
+   "dates_in_W": 289,
+   "items_below_80pct_clear": 239,
+   "site_pixels": 363
+  }
+ },
+ "files": {
+  "new_series": {
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/reacquired/out/s2_series.csv",
+   "sha256": "9af11eddd176292e93f8e00be90cf5f8dc04bcaa172f74b9a3652c6cd4d8ab86"
+  },
+  "new_break": {
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/reacquired/out/s2_break.json",
+   "sha256": "ccffeeff7ba388f211d3df2104dfb935039be762615cedf5762df9eaed86365d"
+  },
+  "manifest": {
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/reacquired/raw/MANIFEST_s2.json",
+   "sha256": "e91ca8eb405594fd599831c42b3ada4b76f0a0781b35ca88b47c08c02b0bee13"
+  }
+ },
+ "reproduced": false
+}

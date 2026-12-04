@@ -1,0 +1,15 @@
+{
+ "analysis": "M",
+ "max_pairs_examined": 10,
+ "candidates": 0,
+ "examined": [],
+ "selected": null,
+ "rules": [
+  "product check and reflectance conversion exit 0",
+  "quality mask: SITE kept >= 0.90 and CTRL kept >= 0.80 on each date",
+  "registration pass for B04 and B08",
+  "comparison overall pass with coverage measured_all_bands",
+  "final valid share: AOI x common valid mask x both dates' index valid masks (after the denominator check) covers >= 0.90 of SITE and >= 0.80 of CTRL, counted from the 0/1 masks only"
+ ],
+ "status": "not_analysable_no_eligible_pair"
+}

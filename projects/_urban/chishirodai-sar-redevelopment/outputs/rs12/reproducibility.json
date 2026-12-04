@@ -1,0 +1,192 @@
+{
+ "work": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/repro_run3",
+ "network": "not used",
+ "candidates": {
+  "files_identical": {
+   "items.csv": true,
+   "pairs.csv": true
+  }
+ },
+ "eligibility": {
+  "M": {
+   "same_eligibility": true,
+   "status": [
+    "not_analysable_no_eligible_pair",
+    "not_analysable_no_eligible_pair"
+   ]
+  },
+  "S-PB": {
+   "same_eligibility": true,
+   "status": [
+    "not_analysable_no_eligible_pair",
+    "not_analysable_no_eligible_pair"
+   ]
+  }
+ },
+ "provenance": {
+  "items": 11,
+  "complete": 11,
+  "detail": [
+   {
+    "item": "S2A_MSIL2A_20230104T012041_R031_T54SVE_20240809T075928",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2A_MSIL2A_20230104T012041_N0510_R031_T54SVE_20240809T075928.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2A_MSIL2A_20230216T012731_R074_T54SVE_20240801T115207",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2A_MSIL2A_20230216T012731_N0510_R074_T54SVE_20240801T115207.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2A_MSIL2A_20230226T012651_R074_T54SVE_20240730T174400",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2A_MSIL2A_20230226T012651_N0510_R074_T54SVE_20240730T174400.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2A_MSIL2A_20231230T012041_R031_T54SVE_20231230T055356",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2A_MSIL2A_20231230T012041_N0510_R031_T54SVE_20231230T055356.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2A_MSIL2A_20240109T012031_R031_T54SVE_20240109T052543",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2A_MSIL2A_20240109T012031_N0510_R031_T54SVE_20240109T052543.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2A_MSIL2A_20240201T012901_R074_T54SVE_20240201T044048",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2A_MSIL2A_20240201T012901_N0510_R074_T54SVE_20240201T044048.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2A_MSIL2A_20240201T012901_R074_T54SVE_20240201T054133",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2A_MSIL2A_20240201T012901_N0510_R074_T54SVE_20240201T054133.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2A_MSIL2A_20240211T012801_R074_T54SVE_20240211T062129",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2A_MSIL2A_20240211T012801_N0510_R074_T54SVE_20240211T062129.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2B_MSIL2A_20230211T012759_R074_T54SVE_20240813T153840",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2B_MSIL2A_20230211T012759_N0510_R074_T54SVE_20240813T153840.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2B_MSIL2A_20240117T013009_R074_T54SVE_20240117T044055",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2B_MSIL2A_20240117T013009_N0510_R074_T54SVE_20240117T044055.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   },
+   {
+    "item": "S2B_MSIL2A_20240127T012929_R074_T54SVE_20240127T051114",
+    "raw_files_match_fetch_record": true,
+    "product_id": "S2B_MSIL2A_20240127T012929_N0510_R074_T54SVE_20240127T051114.SAFE",
+    "mask_product": true,
+    "red_output_sha256": true,
+    "red_mask_provenance": true,
+    "red_product": true,
+    "nir_output_sha256": true,
+    "nir_mask_provenance": true,
+    "nir_product": true,
+    "complete": true
+   }
+  ]
+ },
+ "rasters": {
+  "compared": 33,
+  "identical": 33,
+  "not_identical": [],
+  "change_and_class_rasters": "not verified: no eligible pair, none was made"
+ },
+ "old_rules_series": {
+  "s2_series.csv": true,
+  "s2_break.json": true
+ },
+ "verdict": {
+  "candidates": true,
+  "provenance": true,
+  "rasters_made": true,
+  "change_and_class_rasters": "not verified (none made)",
+  "old_rules_series": true
+ }
+}

@@ -552,6 +552,22 @@
     "comparison conditions",
     "max 10 pairs"
    ]
+  },
+  {
+   "date": "2026-12-04",
+   "stage": "RS-12b start",
+   "after_seeing": "the old raw data (raw/, MANIFEST_s2.json, s2_items.json) are missing; no new observation read",
+   "changes": [
+    "by the requester's instruction, the same items are re-acquired with the rules of scripts/01_fetch_s2.py and used for AUD-03 to AUD-11, S-REPRO, S-RAD, S-MASK (series), S-COMMON, S-SEASON and S-CP; reported as reproduction on re-acquired data, never as the old raw data (their SHA-256 were lost)"
+   ],
+   "storage": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/ (on /sata_hdd_24tb), agreed with the requester",
+   "unchanged": [
+    "periods of M and S-PB",
+    "thresholds",
+    "registration tolerance and rules",
+    "comparison conditions",
+    "max 10 pairs"
+   ]
   }
  ]
 }

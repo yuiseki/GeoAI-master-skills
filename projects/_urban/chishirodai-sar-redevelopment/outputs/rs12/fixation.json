@@ -1,0 +1,48 @@
+{
+ "recorded_at": "2026-12-04T05:54:02+00:00",
+ "git_head": "b789b1ecf53208c24c1db80c4be7817d52e95156",
+ "uncommitted_at_record": [
+  " M projects/_urban/chishirodai-sar-redevelopment/RS12_EXPERIMENT_PLAN.md",
+  "?? projects/_urban/chishirodai-sar-redevelopment/scripts/rs12/"
+ ],
+ "plan_files": {
+  "projects/_urban/chishirodai-sar-redevelopment/RS12_EXPERIMENT_PLAN.md": "30a38f7ccb7c3154820bb7df5b0231ad5c4f97e32557f5754e4be9a77c98bbe3",
+  "projects/_urban/chishirodai-sar-redevelopment/RS12_EXPERIMENT_TRACKER.md": "c8d7120dfb94cc9a1d4cd07d33a43087af626c32ad47b4aa4c7a1844820dd92d",
+  "projects/_urban/chishirodai-sar-redevelopment/rs12_analysis_spec.json": "a04429f95328cda0421ef270771288186c5ee72e3ee6d82ea7006f97ce867689",
+  "projects/_urban/chishirodai-sar-redevelopment/labels/README.md": "02746d5e758a5a86211d6ddc312b7e6e6021ed475af8cdfd32a2f2eb73eb00de",
+  "projects/_urban/chishirodai-sar-redevelopment/labels/labels.csv": "fa07d86ee4dbb9e948011e688e7bf627cc4222bd504ec464c79d9496fafa6228",
+  "projects/_urban/chishirodai-sar-redevelopment/labels/site.geojson": "2ead022f9f7f11b04e2247686443e22c60e537e99ed97f153fe3260c8ee28aca"
+ },
+ "skill_scripts": {
+  ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py": "594f49223c5bb09d9cd1a29abbb4a5a751704f1145239a8c7e11b25b2211f1d0",
+  ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py": "44e213a3c1e926305e9b6dff3ca98e3b996886dcb2c9e7b383db4677e22b544e",
+  ".agents/skills/remote-sensing-comparability/scripts/index_change.py": "89a4b28dbf48bb6f21e18ca17001fef07970d038cc3c41f1479537314eb513e3",
+  ".agents/skills/remote-sensing-comparability/scripts/measure_registration.py": "9f65fa0bb275feccc26188dea677a3f60218a2623bb47afd76af01458d9bdb0f",
+  ".agents/skills/remote-sensing-comparability/scripts/quality_mask.py": "bb74541b2b11dc1c0cf994c6776fbbb55f99df3554922acad8c486e0777892a9",
+  ".agents/skills/remote-sensing-comparability/scripts/spectral_indices.py": "134f475fa280e73a772472b1d62b194e00d79d28d523a58dd76f34602ed46a7b",
+  ".agents/skills/remote-sensing-comparability/scripts/temporal_composite.py": "305cd8f7d791fa92d0babacaea307a9db4ce8106ef2abfdbef0660e1fa23c756",
+  ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py": "6eef824a843bca8cfa688593ee4b3dc8266397dd280712aac56c013a9d0cf8ea",
+  ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline_crosscheck.py": "db0a2b6fe74e5eae21049f61c2f664c2457a6447ea946266cd9beb6b412a4a0e",
+  ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py": "a9447e45be357fa22a50472d3fe61940ae22ab12a09f93dd082eb387588fa84b",
+  ".agents/skills/remote-sensing-comparability/scripts/test_compare_scenes.py": "807ff552a90be4b4d36273b53ef8e65d42e7065afe202e087e7556aa73db9131",
+  ".agents/skills/remote-sensing-comparability/scripts/test_compare_scenes_crosscheck.py": "987766d48b3759a2d10ce253e0901aa909149aa3dcb579cd8b89013e2bdb1236",
+  ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py": "1ce13f0bb07999dcf3e85605535a131df444677d966b917d8306ef873d3fc073",
+  ".agents/skills/remote-sensing-comparability/scripts/test_index_change_crosscheck.py": "51ec2358cb0a76672b23e3cbcf64373a64a826f93bf8934f60efbe7d36b01d76",
+  ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py": "7dc76718ecf63cc3c966554ea7ee4f773c9bf1a8487304daca56ede7e02b547b",
+  ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration_crosscheck.py": "9fd78f73431dc4babc4fdf98a707653f73327097cfa6b4cdb20b3af73403ba4b",
+  ".agents/skills/remote-sensing-comparability/scripts/test_quality_mask.py": "1e800e17d944f91096675dea84d9683bdf56b9ace30e58769876b3310af199b9",
+  ".agents/skills/remote-sensing-comparability/scripts/test_quality_mask_crosscheck.py": "2de59097b741a7e58069d7b4d99b6df8580edcdf3f9169cd3c898f63dc3af3fc",
+  ".agents/skills/remote-sensing-comparability/scripts/test_spectral_indices.py": "4405609443fb7c6a4f5c1bcca0e9ea2fc9ae0d58ca3add1bc11673c221c9da88",
+  ".agents/skills/remote-sensing-comparability/scripts/test_spectral_indices_crosscheck.py": "5bce3fa4b0b04046b115ce205d5c498989f2151b1ed2dea05558eaacbbad0b1f",
+  ".agents/skills/remote-sensing-comparability/scripts/test_temporal_composite.py": "e13c08cc5388c926df6c0eae79710bca5d04373f73a798e33d7a1ad58ab5221e",
+  ".agents/skills/remote-sensing-comparability/scripts/test_temporal_composite_crosscheck.py": "e2ecd92c4df9901c81c4f88b31b9d4c2912d8fcbd73c5a1813622232b6bce76d",
+  ".agents/skills/remote-sensing-comparability/scripts/test_to_reflectance.py": "8393afccec29c23bb8b726fa6e2c05938ac13718ea06ce0cdae4e4707b4f0f88",
+  ".agents/skills/remote-sensing-comparability/scripts/test_to_reflectance_crosscheck.py": "b33148515245417267afd2f3d893fa8fce70a9ae2eb1aa30d3f7166dd6530c5b",
+  ".agents/skills/remote-sensing-comparability/scripts/test_zonal_summary.py": "6ac8886f679ae47f231859d5bf467bd39917fbb454231591ca460ca5a2b89542",
+  ".agents/skills/remote-sensing-comparability/scripts/to_reflectance.py": "0257a043f5235f26907937f7bacc30bb03b84e6003f664353faddae82109bf41",
+  ".agents/skills/remote-sensing-comparability/scripts/zonal_summary.py": "672270a592a3dc9d8bfcbc4e2c13d83150ed75da9366ad9fa18ba254750be36f",
+  ".agents/skills/map-area-estimation/scripts/area_estimate.py": "eb314f8b16cadbefca4bba5d9ee81c96d07683dff65d6b899059cb6aab068489",
+  ".agents/skills/map-area-estimation/scripts/test_area_estimate.py": "45a19c7e576a48dbee19df26ac2e35b9113700e4af99948526f50191067bff8a",
+  ".agents/skills/map-area-estimation/scripts/test_area_estimate_crosscheck.py": "844e0026438ae4afcab5f509aa1617d4cbfba23abcfbeff27efa115f17f75460"
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "existing": {
+  "D_opt": "2023-10-16",
+  "last_date_before": "2023-08-25",
+  "dates_used": 436,
+  "sse_min": 1451.944,
+  "D_sar": "2023-11-26",
+  "D_sar_iqr": [
+   "2023-08-10",
+   "2023-12-08"
+  ],
+  "C2": "supported"
+ },
+ "rs12_old_rules_on_reacquired_data": {
+  "D_opt": "2023-10-16",
+  "last_date_before": "2023-08-25",
+  "dates_used": 436,
+  "dates_in_W": 289,
+  "items_below_80pct_clear": 239,
+  "site_pixels": 363
+ },
+ "rs12_series_difference": {
+  "max": 0.19796,
+  "dates_above_1e-5": 1
+ },
+ "rs12_change_points": {
+  "V0": "2023-10-16",
+  "V1": "2023-10-16",
+  "V2": "2023-10-16",
+  "V3": "2023-10-16",
+  "V4": "2023-11-13",
+  "V5": "2023-10-16",
+  "V6": "2023-10-16",
+  "V7": "2023-10-16",
+  "V8": "2023-01-07",
+  "V9": "2023-11-13",
+  "V10": "2023-11-13"
+ },
+ "rs12_Q5": "not_robust",
+ "main_analysis": "not_analysable_no_eligible_pair",
+ "S-PB": "not_analysable_no_eligible_pair",
+ "note": "closeness to the existing results is neither a success nor a failure condition"
+}

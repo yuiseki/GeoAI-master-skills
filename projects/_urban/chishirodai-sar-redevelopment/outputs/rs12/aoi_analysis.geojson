@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::32654"}}, "features": [{"type": "Feature", "properties": {"name": "RS-12 analysis AOI"}, "geometry": {"type": "Polygon", "coordinates": [[[425510.0, 3940380.0], [428720.0, 3940380.0], [428720.0, 3943590.0], [425510.0, 3943590.0], [425510.0, 3940380.0]]]}}]}

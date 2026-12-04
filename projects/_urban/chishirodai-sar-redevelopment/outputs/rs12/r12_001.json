@@ -1,0 +1,249 @@
+{
+ "step": "R12-001",
+ "searches": [
+  {
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "search": "FY2019",
+   "url": "https://planetarycomputer.microsoft.com/api/stac/v1/search",
+   "body": {
+    "collections": [
+     "sentinel-2-l2a"
+    ],
+    "intersects": {
+     "type": "Point",
+     "coordinates": [
+      140.1949078559463,
+      35.61884481509456
+     ]
+    },
+    "datetime": "2019-04-01T00:00:00Z/2020-03-31T23:59:59Z",
+    "limit": 100
+   },
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/stac/planetary-computer__sentinel-2-l2a__FY2019.json",
+   "status": "ok",
+   "items": 124,
+   "sha256": "808747bbe1bc96931f58583d9304b7c76436cf37fb9d304cc5f6e2134ea4e7a4"
+  },
+  {
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "search": "FY2024",
+   "url": "https://planetarycomputer.microsoft.com/api/stac/v1/search",
+   "body": {
+    "collections": [
+     "sentinel-2-l2a"
+    ],
+    "intersects": {
+     "type": "Point",
+     "coordinates": [
+      140.1949078559463,
+      35.61884481509456
+     ]
+    },
+    "datetime": "2024-04-01T00:00:00Z/2025-03-31T23:59:59Z",
+    "limit": 100
+   },
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/stac/planetary-computer__sentinel-2-l2a__FY2024.json",
+   "status": "ok",
+   "items": 139,
+   "sha256": "5564ab0d7fe2c71f2c17e821fb1d6454aa2530fce71091adbec4ed2a88a28bff"
+  },
+  {
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "search": "SPB_before",
+   "url": "https://planetarycomputer.microsoft.com/api/stac/v1/search",
+   "body": {
+    "collections": [
+     "sentinel-2-l2a"
+    ],
+    "intersects": {
+     "type": "Point",
+     "coordinates": [
+      140.1949078559463,
+      35.61884481509456
+     ]
+    },
+    "datetime": "2022-11-01T00:00:00Z/2023-02-28T23:59:59Z",
+    "limit": 100
+   },
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/stac/planetary-computer__sentinel-2-l2a__SPB_before.json",
+   "status": "ok",
+   "items": 55,
+   "sha256": "9b9e32c89bf1853b55e4c90b62318f516a9124da3f0b7ec9fe8311f18ce94ddd"
+  },
+  {
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "search": "SPB_after",
+   "url": "https://planetarycomputer.microsoft.com/api/stac/v1/search",
+   "body": {
+    "collections": [
+     "sentinel-2-l2a"
+    ],
+    "intersects": {
+     "type": "Point",
+     "coordinates": [
+      140.1949078559463,
+      35.61884481509456
+     ]
+    },
+    "datetime": "2023-12-14T00:00:00Z/2024-02-29T23:59:59Z",
+    "limit": 100
+   },
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/stac/planetary-computer__sentinel-2-l2a__SPB_after.json",
+   "status": "ok",
+   "items": 28,
+   "sha256": "fae8da4815ee0b30b0df1a2f1089faa83ab8239da5a6bce1ff09bc147d8e7d09"
+  },
+  {
+   "collection": "earth-search/sentinel-2-c1-l2a",
+   "search": "FY2019",
+   "url": "https://earth-search.aws.element84.com/v1/search",
+   "body": {
+    "collections": [
+     "sentinel-2-c1-l2a"
+    ],
+    "intersects": {
+     "type": "Point",
+     "coordinates": [
+      140.1949078559463,
+      35.61884481509456
+     ]
+    },
+    "datetime": "2019-04-01T00:00:00Z/2020-03-31T23:59:59Z",
+    "limit": 100
+   },
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/stac/earth-search__sentinel-2-c1-l2a__FY2019.json",
+   "status": "ok",
+   "items": 108,
+   "sha256": "72973f8400a00aef5465b291dc37ae67e65299f82076d63310ceb1ad4eb7ee1a"
+  },
+  {
+   "collection": "earth-search/sentinel-2-c1-l2a",
+   "search": "FY2024",
+   "url": "https://earth-search.aws.element84.com/v1/search",
+   "body": {
+    "collections": [
+     "sentinel-2-c1-l2a"
+    ],
+    "intersects": {
+     "type": "Point",
+     "coordinates": [
+      140.1949078559463,
+      35.61884481509456
+     ]
+    },
+    "datetime": "2024-04-01T00:00:00Z/2025-03-31T23:59:59Z",
+    "limit": 100
+   },
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/stac/earth-search__sentinel-2-c1-l2a__FY2024.json",
+   "status": "ok",
+   "items": 146,
+   "sha256": "0463c8f6554b59b08b821b98a2ae58f908771466953a1b162fb3077c0d915458"
+  },
+  {
+   "collection": "earth-search/sentinel-2-c1-l2a",
+   "search": "SPB_before",
+   "url": "https://earth-search.aws.element84.com/v1/search",
+   "body": {
+    "collections": [
+     "sentinel-2-c1-l2a"
+    ],
+    "intersects": {
+     "type": "Point",
+     "coordinates": [
+      140.1949078559463,
+      35.61884481509456
+     ]
+    },
+    "datetime": "2022-11-01T00:00:00Z/2023-02-28T23:59:59Z",
+    "limit": 100
+   },
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/stac/earth-search__sentinel-2-c1-l2a__SPB_before.json",
+   "status": "ok",
+   "items": 27,
+   "sha256": "0e30e7baf379bac94f7818c3de738869d8ed519d29f6cf0fd330e0ec2925f25c"
+  },
+  {
+   "collection": "earth-search/sentinel-2-c1-l2a",
+   "search": "SPB_after",
+   "url": "https://earth-search.aws.element84.com/v1/search",
+   "body": {
+    "collections": [
+     "sentinel-2-c1-l2a"
+    ],
+    "intersects": {
+     "type": "Point",
+     "coordinates": [
+      140.1949078559463,
+      35.61884481509456
+     ]
+    },
+    "datetime": "2023-12-14T00:00:00Z/2024-02-29T23:59:59Z",
+    "limit": 100
+   },
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/stac/earth-search__sentinel-2-c1-l2a__SPB_after.json",
+   "status": "ok",
+   "items": 25,
+   "sha256": "3694f2df0077257391daa781339e190a1ab8e7591336281d6e569a37881c3e6c"
+  }
+ ],
+ "items": 652,
+ "items_with_metadata_problems": 0,
+ "items_not_54SVE": 0,
+ "baseline_investigation": {
+  "planetary-computer/sentinel-2-l2a": {
+   "FY2019": {
+    "searched": true,
+    "processing_baselines": [
+     "02.12"
+    ]
+   },
+   "FY2024": {
+    "searched": true,
+    "processing_baselines": [
+     "05.10",
+     "05.11"
+    ]
+   },
+   "common": [],
+   "decidable": true
+  },
+  "earth-search/sentinel-2-c1-l2a": {
+   "FY2019": {
+    "searched": true,
+    "processing_baselines": [
+     "05.00"
+    ]
+   },
+   "FY2024": {
+    "searched": true,
+    "processing_baselines": [
+     "05.10",
+     "05.11",
+     "05.12"
+    ]
+   },
+   "common": [],
+   "decidable": true
+  }
+ },
+ "main_analysis_status": "not_analysable_processing_baseline",
+ "pairs": {
+  "M": 0,
+  "S-PB": 24
+ },
+ "rank_keys": [
+  "max of the two scene cloud covers, ascending",
+  "day-of-year difference, ascending",
+  "before sensing time, ascending",
+  "after sensing time, ascending",
+  "collection: planetary-computer before earth-search",
+  "before product id (s2:product_uri), ascending",
+  "after product id, ascending",
+  "before STAC item id, ascending",
+  "after STAC item id, ascending"
+ ],
+ "outputs": {
+  "items.csv": "cf474f334d721fff28035ae424b06254a7ee0cc69713c9b536be62f64b3d7468",
+  "pairs.csv": "7f89fe95fa5951b2bb69074084866a20536c93d78c0cb170e0415f1ab72c0462"
+ }
+}

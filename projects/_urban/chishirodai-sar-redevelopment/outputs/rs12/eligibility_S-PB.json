@@ -1,0 +1,806 @@
+{
+ "analysis": "S-PB",
+ "max_pairs_examined": 10,
+ "candidates": 24,
+ "examined": [
+  {
+   "rank": 1,
+   "before_item": "S2B_MSIL2A_20230211T012759_R074_T54SVE_20240813T153840",
+   "after_item": "S2B_MSIL2A_20240127T012929_R074_T54SVE_20240127T051114",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2B_MSIL2A_20230211T012759_N0510_R074_T54SVE_20240813T153840.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2B_MSIL2A_20240127T012929_N0510_R074_T54SVE_20240127T051114.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     }
+    },
+    "3_registration": {
+     "B04": {
+      "exit": 3,
+      "verdict": "abstain",
+      "reasons": [
+       "14 of 14 windows do not fit in the tolerance 0.3 with the window allowance 0.2 (largest 0.468 px), and are not reliably beyond it",
+       "median 0.369 px plus allowance 0.270 does not fit in the tolerance 0.3, and is not reliably beyond it"
+      ],
+      "accepted_windows": 14,
+      "windows_total": 36,
+      "global": {
+       "dx": 0.26501900661472444,
+       "dy": 0.2574566316155963,
+       "correction_dx": -0.26501900661472444,
+       "correction_dy": -0.2574566316155963,
+       "magnitude": 0.3694847642730404,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": 2.6501900661472444,
+       "dy_m": -2.5745663161559627,
+       "correction_dx_m": -2.6501900661472444,
+       "correction_dy_m": 2.5745663161559627
+      },
+      "max_window_magnitude": 0.4675088504396121,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank01/reg_red/registration_report.json"
+     },
+     "B08": {
+      "exit": 3,
+      "verdict": "fail",
+      "reasons": [
+       "misregistration beyond the tolerance 0.3: median 0.480 px (allowance 0.241), 6 of 14 windows beyond it"
+      ],
+      "accepted_windows": 14,
+      "windows_total": 36,
+      "global": {
+       "dx": 0.35229604391642116,
+       "dy": 0.32580566766605595,
+       "correction_dx": -0.35229604391642116,
+       "correction_dy": -0.32580566766605595,
+       "magnitude": 0.47985605721141567,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": 3.5229604391642115,
+       "dy_m": -3.2580566766605594,
+       "correction_dx_m": -3.5229604391642115,
+       "correction_dy_m": 3.2580566766605594
+      },
+      "max_window_magnitude": 0.6073999710452257,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank01/reg_nir/registration_report.json"
+     }
+    }
+   },
+   "failed_step": 3,
+   "reason": "registration B04 abstain, B08 fail"
+  },
+  {
+   "rank": 2,
+   "before_item": "S2A_MSIL2A_20230104T012041_R031_T54SVE_20240809T075928",
+   "after_item": "S2A_MSIL2A_20240109T012031_R031_T54SVE_20240109T052543",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20230104T012041_N0510_R031_T54SVE_20240809T075928.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20240109T012031_N0510_R031_T54SVE_20240109T052543.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 0.6467163721785313
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 0.465274231437034
+     }
+    }
+   },
+   "failed_step": 2,
+   "reason": "quality mask kept share below SITE 0.90 or CTRL 0.80: {'before': {'SITE': 1.0, 'CTRL': 0.6467163721785313}, 'after': {'SITE': 1.0, 'CTRL': 0.465274231437034}}"
+  },
+  {
+   "rank": 3,
+   "before_item": "S2B_MSIL2A_20230211T012759_R074_T54SVE_20240813T153840",
+   "after_item": "S2B_MSIL2A_20240117T013009_R074_T54SVE_20240117T044055",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2B_MSIL2A_20230211T012759_N0510_R074_T54SVE_20240813T153840.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2B_MSIL2A_20240117T013009_N0510_R074_T54SVE_20240117T044055.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 0.999387192319477
+     }
+    },
+    "3_registration": {
+     "B04": {
+      "exit": 3,
+      "verdict": "abstain",
+      "reasons": [
+       "13 of 14 windows do not fit in the tolerance 0.3 with the window allowance 0.2 (largest 0.405 px), and are not reliably beyond it",
+       "median 0.333 px plus allowance 0.270 does not fit in the tolerance 0.3, and is not reliably beyond it"
+      ],
+      "accepted_windows": 14,
+      "windows_total": 36,
+      "global": {
+       "dx": 0.1694742092935006,
+       "dy": 0.2865018941784564,
+       "correction_dx": -0.1694742092935006,
+       "correction_dy": -0.2865018941784564,
+       "magnitude": 0.33287361412929783,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": 1.694742092935006,
+       "dy_m": -2.865018941784564,
+       "correction_dx_m": -1.694742092935006,
+       "correction_dy_m": 2.865018941784564
+      },
+      "max_window_magnitude": 0.4047785216964316,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank03/reg_red/registration_report.json"
+     },
+     "B08": {
+      "exit": 3,
+      "verdict": "abstain",
+      "reasons": [
+       "1 of 14 windows beyond the tolerance 0.3 (|d| - 0.2 > 0.3): a reliable local misregistration or change; the median does not make the windows pass"
+      ],
+      "accepted_windows": 14,
+      "windows_total": 36,
+      "global": {
+       "dx": 0.23252990983775862,
+       "dy": 0.320178052479144,
+       "correction_dx": -0.23252990983775862,
+       "correction_dy": -0.320178052479144,
+       "magnitude": 0.39570714456336725,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": 2.3252990983775863,
+       "dy_m": -3.20178052479144,
+       "correction_dx_m": -2.3252990983775863,
+       "correction_dy_m": 3.20178052479144
+      },
+      "max_window_magnitude": 0.5344138771407559,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank03/reg_nir/registration_report.json"
+     }
+    }
+   },
+   "failed_step": 3,
+   "reason": "registration B04 abstain, B08 abstain"
+  },
+  {
+   "rank": 4,
+   "before_item": "S2A_MSIL2A_20230216T012731_R074_T54SVE_20240801T115207",
+   "after_item": "S2A_MSIL2A_20240201T012901_R074_T54SVE_20240201T044048",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20230216T012731_N0510_R074_T54SVE_20240801T115207.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20240201T012901_N0510_R074_T54SVE_20240201T044048.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     }
+    },
+    "3_registration": {
+     "B04": {
+      "exit": 3,
+      "verdict": "fail",
+      "reasons": [
+       "misregistration beyond the tolerance 0.3: median 0.668 px (allowance 0.272), 12 of 13 windows beyond it"
+      ],
+      "accepted_windows": 13,
+      "windows_total": 36,
+      "global": {
+       "dx": -0.022162767657383335,
+       "dy": 0.6673386969565673,
+       "correction_dx": 0.022162767657383335,
+       "correction_dy": -0.6673386969565673,
+       "magnitude": 0.6677066157571935,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": -0.22162767657383337,
+       "dy_m": -6.673386969565673,
+       "correction_dx_m": 0.22162767657383337,
+       "correction_dy_m": 6.673386969565673
+      },
+      "max_window_magnitude": 0.877515704643317,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank04/reg_red/registration_report.json"
+     },
+     "B08": {
+      "exit": 3,
+      "verdict": "fail",
+      "reasons": [
+       "misregistration beyond the tolerance 0.3: median 0.687 px (allowance 0.247), 11 of 11 windows beyond it"
+      ],
+      "accepted_windows": 11,
+      "windows_total": 36,
+      "global": {
+       "dx": -0.03265908031159432,
+       "dy": 0.6860270943492778,
+       "correction_dx": 0.03265908031159432,
+       "correction_dy": -0.6860270943492778,
+       "magnitude": 0.6868040402531949,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": -0.3265908031159432,
+       "dy_m": -6.860270943492778,
+       "correction_dx_m": 0.3265908031159432,
+       "correction_dy_m": 6.860270943492778
+      },
+      "max_window_magnitude": 0.7594361933771835,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank04/reg_nir/registration_report.json"
+     }
+    }
+   },
+   "failed_step": 3,
+   "reason": "registration B04 fail, B08 fail"
+  },
+  {
+   "rank": 5,
+   "before_item": "S2A_MSIL2A_20230226T012651_R074_T54SVE_20240730T174400",
+   "after_item": "S2A_MSIL2A_20240201T012901_R074_T54SVE_20240201T044048",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20230226T012651_N0510_R074_T54SVE_20240730T174400.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20240201T012901_N0510_R074_T54SVE_20240201T044048.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     }
+    },
+    "3_registration": {
+     "B04": {
+      "exit": 3,
+      "verdict": "fail",
+      "reasons": [
+       "misregistration beyond the tolerance 0.3: median 0.679 px (allowance 0.251), 10 of 12 windows beyond it"
+      ],
+      "accepted_windows": 12,
+      "windows_total": 36,
+      "global": {
+       "dx": 0.014278703303915884,
+       "dy": 0.6787508750907866,
+       "correction_dx": -0.014278703303915884,
+       "correction_dy": -0.6787508750907866,
+       "magnitude": 0.6789010471376148,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": 0.14278703303915885,
+       "dy_m": -6.7875087509078655,
+       "correction_dx_m": -0.14278703303915885,
+       "correction_dy_m": 6.7875087509078655
+      },
+      "max_window_magnitude": 0.8228292490736158,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank05/reg_red/registration_report.json"
+     },
+     "B08": {
+      "exit": 3,
+      "verdict": "fail",
+      "reasons": [
+       "misregistration beyond the tolerance 0.3: median 0.650 px (allowance 0.275), 11 of 11 windows beyond it"
+      ],
+      "accepted_windows": 11,
+      "windows_total": 36,
+      "global": {
+       "dx": -0.016664786657238077,
+       "dy": 0.6495866102474022,
+       "correction_dx": 0.016664786657238077,
+       "correction_dy": -0.6495866102474022,
+       "magnitude": 0.649800338047805,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": -0.1666478665723808,
+       "dy_m": -6.495866102474022,
+       "correction_dx_m": 0.1666478665723808,
+       "correction_dy_m": 6.495866102474022
+      },
+      "max_window_magnitude": 0.7250956604319678,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank05/reg_nir/registration_report.json"
+     }
+    }
+   },
+   "failed_step": 3,
+   "reason": "registration B04 fail, B08 fail"
+  },
+  {
+   "rank": 6,
+   "before_item": "S2A_MSIL2A_20230216T012731_R074_T54SVE_20240801T115207",
+   "after_item": "S2A_MSIL2A_20240201T012901_R074_T54SVE_20240201T054133",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20230216T012731_N0510_R074_T54SVE_20240801T115207.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20240201T012901_N0510_R074_T54SVE_20240201T054133.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     }
+    },
+    "3_registration": {
+     "B04": {
+      "exit": 3,
+      "verdict": "fail",
+      "reasons": [
+       "misregistration beyond the tolerance 0.3: median 0.651 px (allowance 0.289), 10 of 12 windows beyond it"
+      ],
+      "accepted_windows": 12,
+      "windows_total": 36,
+      "global": {
+       "dx": -0.02718851621526344,
+       "dy": 0.6506570582111851,
+       "correction_dx": 0.02718851621526344,
+       "correction_dy": -0.6506570582111851,
+       "magnitude": 0.6512248634795981,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": -0.27188516215263436,
+       "dy_m": -6.506570582111851,
+       "correction_dx_m": 0.27188516215263436,
+       "correction_dy_m": 6.506570582111851
+      },
+      "max_window_magnitude": 0.7329361103380021,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank06/reg_red/registration_report.json"
+     },
+     "B08": {
+      "exit": 3,
+      "verdict": "fail",
+      "reasons": [
+       "misregistration beyond the tolerance 0.3: median 0.708 px (allowance 0.259), 11 of 11 windows beyond it"
+      ],
+      "accepted_windows": 11,
+      "windows_total": 36,
+      "global": {
+       "dx": -0.03274171790784525,
+       "dy": 0.707676507185385,
+       "correction_dx": 0.03274171790784525,
+       "correction_dy": -0.707676507185385,
+       "magnitude": 0.7084335246963283,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": -0.32741717907845247,
+       "dy_m": -7.07676507185385,
+       "correction_dx_m": 0.32741717907845247,
+       "correction_dy_m": 7.07676507185385
+      },
+      "max_window_magnitude": 0.7591831622835079,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank06/reg_nir/registration_report.json"
+     }
+    }
+   },
+   "failed_step": 3,
+   "reason": "registration B04 fail, B08 fail"
+  },
+  {
+   "rank": 7,
+   "before_item": "S2A_MSIL2A_20230226T012651_R074_T54SVE_20240730T174400",
+   "after_item": "S2A_MSIL2A_20240201T012901_R074_T54SVE_20240201T054133",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20230226T012651_N0510_R074_T54SVE_20240730T174400.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20240201T012901_N0510_R074_T54SVE_20240201T054133.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     }
+    },
+    "3_registration": {
+     "B04": {
+      "exit": 3,
+      "verdict": "fail",
+      "reasons": [
+       "misregistration beyond the tolerance 0.3: median 0.675 px (allowance 0.264), 11 of 13 windows beyond it"
+      ],
+      "accepted_windows": 13,
+      "windows_total": 36,
+      "global": {
+       "dx": -0.0058082690898518885,
+       "dy": 0.6748787651330169,
+       "correction_dx": 0.0058082690898518885,
+       "correction_dy": -0.6748787651330169,
+       "magnitude": 0.6749037587814176,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": -0.058082690898518884,
+       "dy_m": -6.7487876513301694,
+       "correction_dx_m": 0.058082690898518884,
+       "correction_dy_m": 6.7487876513301694
+      },
+      "max_window_magnitude": 0.7560107546231106,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank07/reg_red/registration_report.json"
+     },
+     "B08": {
+      "exit": 3,
+      "verdict": "fail",
+      "reasons": [
+       "misregistration beyond the tolerance 0.3: median 0.664 px (allowance 0.263), 11 of 11 windows beyond it"
+      ],
+      "accepted_windows": 11,
+      "windows_total": 36,
+      "global": {
+       "dx": -0.016373050139465686,
+       "dy": 0.6637520094277924,
+       "correction_dx": 0.016373050139465686,
+       "correction_dy": -0.6637520094277924,
+       "magnitude": 0.663953919176852,
+       "statistic": "median of the accepted windows, axis by axis",
+       "dx_m": -0.16373050139465686,
+       "dy_m": -6.637520094277924,
+       "correction_dx_m": 0.16373050139465686,
+       "correction_dy_m": 6.637520094277924
+      },
+      "max_window_magnitude": 0.7269751559469778,
+      "report": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/pairs/S-PB_rank07/reg_nir/registration_report.json"
+     }
+    }
+   },
+   "failed_step": 3,
+   "reason": "registration B04 fail, B08 fail"
+  },
+  {
+   "rank": 8,
+   "before_item": "S2A_MSIL2A_20230104T012041_R031_T54SVE_20240809T075928",
+   "after_item": "S2A_MSIL2A_20231230T012041_R031_T54SVE_20231230T055356",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20230104T012041_N0510_R031_T54SVE_20240809T075928.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20231230T012041_N0510_R031_T54SVE_20231230T055356.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 0.6467163721785313
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 0.8126340516801144
+     }
+    }
+   },
+   "failed_step": 2,
+   "reason": "quality mask kept share below SITE 0.90 or CTRL 0.80: {'before': {'SITE': 1.0, 'CTRL': 0.6467163721785313}, 'after': {'SITE': 1.0, 'CTRL': 0.8126340516801144}}"
+  },
+  {
+   "rank": 9,
+   "before_item": "S2A_MSIL2A_20230216T012731_R074_T54SVE_20240801T115207",
+   "after_item": "S2A_MSIL2A_20240211T012801_R074_T54SVE_20240211T062129",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20230216T012731_N0510_R074_T54SVE_20240801T115207.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20240211T012801_N0510_R074_T54SVE_20240211T062129.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 0.701869063425595
+     }
+    }
+   },
+   "failed_step": 2,
+   "reason": "quality mask kept share below SITE 0.90 or CTRL 0.80: {'before': {'SITE': 1.0, 'CTRL': 1.0}, 'after': {'SITE': 1.0, 'CTRL': 0.701869063425595}}"
+  },
+  {
+   "rank": 10,
+   "before_item": "S2A_MSIL2A_20230226T012651_R074_T54SVE_20240730T174400",
+   "after_item": "S2A_MSIL2A_20240211T012801_R074_T54SVE_20240211T062129",
+   "collection": "planetary-computer/sentinel-2-l2a",
+   "steps": {
+    "1_product_and_reflectance": {
+     "before": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20230226T012651_N0510_R074_T54SVE_20240730T174400.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     },
+     "after": {
+      "product_metadata": {
+       "product_uri": "S2A_MSIL2A_20240211T012801_N0510_R074_T54SVE_20240211T062129.SAFE",
+       "processing_baseline": "05.10",
+       "quantification_value": 10000.0,
+       "band_offsets": {
+        "B4": -1000.0,
+        "B8": -1000.0
+       }
+      },
+      "quality_mask_exit": 0,
+      "red_conversion_exit": 0,
+      "nir_conversion_exit": 0
+     }
+    },
+    "2_quality_mask_kept": {
+     "before": {
+      "SITE": 1.0,
+      "CTRL": 1.0
+     },
+     "after": {
+      "SITE": 1.0,
+      "CTRL": 0.701869063425595
+     }
+    }
+   },
+   "failed_step": 2,
+   "reason": "quality mask kept share below SITE 0.90 or CTRL 0.80: {'before': {'SITE': 1.0, 'CTRL': 1.0}, 'after': {'SITE': 1.0, 'CTRL': 0.701869063425595}}"
+  }
+ ],
+ "selected": null,
+ "rules": [
+  "product check and reflectance conversion exit 0",
+  "quality mask: SITE kept >= 0.90 and CTRL kept >= 0.80 on each date",
+  "registration pass for B04 and B08",
+  "comparison overall pass with coverage measured_all_bands",
+  "final valid share: AOI x common valid mask x both dates' index valid masks (after the denominator check) covers >= 0.90 of SITE and >= 0.80 of CTRL, counted from the 0/1 masks only"
+ ],
+ "status": "not_analysable_no_eligible_pair"
+}

@@ -1,0 +1,117 @@
+{
+ "tile_origin": [
+  399960.0,
+  4000020.0
+ ],
+ "origin_from_item": "S2A_MSIL2A_20240228T011651_R031_T54SVE_20240228T063450",
+ "site_centroid": [
+  427114.11634102557,
+  3941980.453573401
+ ],
+ "aoi_bounds": [
+  425510.0,
+  3940380.0,
+  428720.0,
+  3943590.0
+ ],
+ "aoi_size_m": [
+  3210.0,
+  3210.0
+ ],
+ "fetch_bounds": [
+  425300.0,
+  3940180.0,
+  428920.0,
+  3943800.0
+ ],
+ "grid": {
+  "crs": "EPSG:32654",
+  "transform": [
+   10.0,
+   0.0,
+   425300.0,
+   0.0,
+   -10.0,
+   3943800.0
+  ],
+  "width": 362,
+  "height": 362
+ },
+ "pixels": {
+  "site": 363,
+  "site_in_aoi": 363,
+  "ctrl": 19582,
+  "aoi": 103041,
+  "registration_excluded_in_aoi": 32384,
+  "registration_usable_in_aoi": 70657
+ },
+ "ctrl_enough": true,
+ "worldcover": {
+  "item": "ESA_WorldCover_10m_2021_v200_N33E138",
+  "collection": "esa-worldcover",
+  "version": "2.0.0"
+ },
+ "labels_in_aoi": {
+  "0": 72035,
+  "1": 12540,
+  "2": 18466,
+  "NA": 0,
+  "none": 0
+ },
+ "files": {
+  "site": {
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/zones/site.tif",
+   "sha256": "0cf6a94ddc4b9e7e6d91991aaca31e0e2cc99931d14065d821b037c1d1446647"
+  },
+  "ctrl": {
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/zones/ctrl.tif",
+   "sha256": "ad492359665a198cfcc730a78f352609c979ce17f4093c90ee170f719f406020"
+  },
+  "registration_exclude": {
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/zones/registration_exclude.tif",
+   "sha256": "3a8d0c7cd738fdd55366784c0600873c17d24d3b6d25b4546119c1ae12c8c669"
+  },
+  "worldcover": {
+   "path": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/zones/worldcover.tif",
+   "sha256": "1b7d0c1a3a5d0dad0f631324e9a86dd85d92cd98856f8cc87501ec8736372eb7"
+  }
+ },
+ "aoi_geojson": {
+  "path": "projects/_urban/chishirodai-sar-redevelopment/outputs/rs12/aoi_analysis.geojson",
+  "sha256": "f080f2a5a7e407d93b6df6c14d02fb636308aa820aed7edf3494425fd68e32f1"
+ },
+ "zones_gpkg": {
+  "path": "projects/_urban/chishirodai-sar-redevelopment/outputs/rs12/zones.gpkg",
+  "sha256": "de9c7af71926d37c454f9ee6800c23cba5e0cfadf9688cda386ea1672120926c"
+ },
+ "rules": {
+  "SITE": "pixels whose centre is inside labels/site.geojson (EPSG:32654)",
+  "CTRL": {
+   "worldcover": "ESA WorldCover 2021 v200 class 50 at the pixel centre",
+   "tile_label": "labels/labels.csv value 0 for the zoom 16 tile containing the pixel centre; NA and unlabelled tiles excluded",
+   "max_distance_from_site_centroid_m": 1500,
+   "min_distance_from_site_outline_m": 100,
+   "min_pixels": 1000,
+   "reselection_after_analysis": false
+  },
+  "registration_exclusion": {
+   "site_buffer_m": 200,
+   "tile_labels_excluded": [
+    1,
+    2,
+    "NA",
+    "unlabelled"
+   ],
+   "worldcover_classes_excluded": [
+    80
+   ],
+   "stable_feature_rationale": "roads and roofs of urban tiles judged unchanged (label 0) between FY2019 and FY2024 photos; water and known changes excluded; small changes left to the window rules"
+  },
+  "label_limits": {
+   "labeller": "a single AI model (Claude), one visual judgment; no independent interpreters, no agreement measured; the site's change was known before labelling",
+   "value_0": "no change visible in the photos at zoom 16 tiles; not a guarantee of no change (1 to 2 buildings can be missed)",
+   "unlabelled": "tiles without a label (the 24 edge tiles, NA) and areas outside the labelled tiles are not treated as stable: excluded from CTRL and from registration windows",
+   "registration_region": "the stability of the registration windows is an assumption from these labels, not verified; the window rules cannot remove changes that keep a high correlation"
+  }
+ }
+}

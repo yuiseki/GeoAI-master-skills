@@ -31,6 +31,38 @@ $E uvx --with numpy --with rasterio --with pillow --with pyproj python scripts/0
 
 `env -u` は、作者の環境で anaconda の GDAL の変数が rasterio を壊すのを避けるため。01_fetch_site.py は作者の Overpass (overpass.yuiseki.net、2025-09-14 の版) を読む。公開の OSM のサーバーは使わない。
 
+## RS-12 の再分析の再実行
+
+計画は [RS12_EXPERIMENT_PLAN.md](RS12_EXPERIMENT_PLAN.md)、報告は [RS12_report.md](RS12_report.md)。大きな生成物は `artifacts/_urban/chishirodai-sar-redevelopment/rs12/` (Git に入れない)。HTTP は 1 回だけ試し、429 と 5xx で止まる。
+
+```sh
+cd projects/_urban/chishirodai-sar-redevelopment
+E="env -u GDAL_DATA -u PROJ_LIB -u PROJ_DATA"
+D="--with numpy --with scipy --with rasterio --with shapely --with pyproj --with geopandas --with pyogrio --with pandas"
+(cd scripts/rs12 && uvx --with pytest pytest -q test_r12_001.py \
+  && uvx --with numpy --with shapely --with pyproj --with pytest pytest -q test_r12_series.py \
+  && uvx $D --with pytest pytest -q test_r12_pairs.py)
+python3 scripts/rs12/r12_000_fix.py                       # 計画の固定 (既にあれば止まる)
+python3 scripts/rs12/r12_001_candidates.py search         # STAC の検索 (R12-001)
+python3 scripts/rs12/r12_001_candidates.py rank           # 候補の一覧と順位
+$E uvx $D python scripts/rs12/r12_zones.py                # AOI、SITE、CTRL、位置合わせの除外
+$E uvx $D python scripts/rs12/r12_pairs.py evaluate M     # R12-005 (候補なしで分析不能)
+$E uvx $D python scripts/rs12/r12_pairs.py evaluate S-PB  # R12-007 (5 段の適格性)
+$E uvx $D python scripts/rs12/r12_pairs.py analyse M
+$E uvx $D python scripts/rs12/r12_pairs.py analyse S-PB
+$E uvx $D python scripts/rs12/r12_reacquire.py fetch      # 旧研究の規則で再取得 (R12-004)
+$E uvx $D python scripts/rs12/r12_reacquire.py series
+$E uvx $D python scripts/rs12/r12_reacquire.py compare
+$E uvx $D python scripts/rs12/r12_audit.py fetch          # 監査のメタデータ (R12-002)
+$E uvx $D python scripts/rs12/r12_series.py               # S-RAD、S-MASK、S-COMMON、S-SEASON、S-CP (R12-008、010)
+$E uvx $D python scripts/rs12/r12_audit.py audit          # AUD-01〜11 (R12-002、003)
+$E uvx $D python scripts/rs12/r12_repro.py ../../../artifacts/_urban/chishirodai-sar-redevelopment/rs12/repro_runN  # R12-011 (新しいフォルダ)
+uvx --with numpy --with matplotlib python scripts/rs12/r12_fig.py
+python3 scripts/rs12/r12_summary.py
+```
+
+実データの実行は、作者の環境では `systemd-run --user --scope -q -p MemoryMax=8G -p MemorySwapMax=0 -p CPUQuota=400% --` で囲んだ。
+
 ## 出典
 
 - Contains modified Copernicus Sentinel data 2017-2026 (Planetary Computer の sentinel-1-rtc、sentinel-2-l2a、CC BY 4.0)
