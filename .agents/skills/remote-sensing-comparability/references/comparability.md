@@ -32,7 +32,7 @@
 | `aoi` | `{whole_grid: true, rationale}` か `{path, crs}` (GeoJSON の多角形。格子と同じ CRS)。書かなければ止まる |
 | `scenes.before`、`scenes.after` | 帯ごとの `reflectance`、`provenance`、`quality_mask_provenance`。任意で `product_metadata` (MTD_MSIL2A.xml か MTL.json)、`granule_metadata` (Sentinel-2 の MTD_TL.xml)、`stac_item` (JSON)、`supplement` |
 | `tolerances` | 分析者が決める許容。それぞれ `max` (と `min`) と `rationale`。`acquisition_interval_days`、`day_of_year_difference`、`periods`、`sun_zenith_difference_deg`、`sun_azimuth_difference_deg`、`view_angle_difference_deg` |
-| `alignment` | 位置合わせの証拠。測った証拠は `registration_report` (measure_registration.py の報告)、`registration_report_sha256`、`tolerance_pixels`、`rationale`、測った帯の外に当てるなら `other_bands_rationale`。書いた証拠 (互換) は `method`、`measured_shift_pixels {x, y}`、`tolerance_pixels`、`rationale`、`evidence` |
+| `alignment` | 位置合わせの証拠。測った証拠は `registration_reports` (帯ごとの measure_registration.py の報告の `{path, sha256}`。1 つなら旧い形の `registration_report` と `registration_report_sha256` も可)、`tolerance_pixels`、`rationale`、測った帯の外に当てるなら `other_bands_rationale` (宣言)。書いた証拠 (互換) は `method`、`measured_shift_pixels {x, y}`、`tolerance_pixels`、`rationale`、`evidence` |
 | `platform_difference_evidence` | 同じセンサー系列の別の衛星を比べるときの証拠 (文字列の一覧) |
 | `processing_difference_evidence` | `{report, rationale}`。`processing_difference` の目的で作った検査の結果 |
 | `minimum_common_valid_fraction` | `{value, rationale}`。目的ごとに事前に決めた共通の有効割合の基準 (任意) |
@@ -69,7 +69,7 @@ Landsat の太陽天頂角は、MTL の `SUN_ELEVATION` から 90 − 高度で�
 | acquisition_identity | 製品 ID から読んだ撮影 (衛星、撮影の時刻、軌道、タイルか path/row) | 目的に合わない (時間の比較で同じ撮影、版の比較で別の撮影か同じ製品、同一製品の比較で別の製品) | 製品 ID から撮影が読めない |
 | grid | CRS、affine、幅と高さ。画素の大きさと範囲も値に出す | どれかが違う (半画素のずれを含む) | |
 | native_resolution | 帯のネイティブの解像度 (Sentinel-2 は帯の表、Landsat の SR は 30 m) | 2 つの観測で違う。どれかのファイルの CRS がメートルの投影座標系でない (経緯度、フィート、単位の名前が分からない、CRS が無い) | 解像度が分からない。格子がネイティブと違い、再標本化の記録が無い |
-| alignment | 位置のずれの報告 (SHA-256、before と after の画像と原製品、帯、格子、AOI、方法の版、判定、許容) か、分析者が書いたずれと許容 | 報告が fail。書いたずれが許容を超える | 証拠が無い、欠けがある。報告が abstain、別の AOI、未知の版、比較より緩い許容、測っていない帯に根拠が無い。報告が別の画像、入れ替えた before と after、別の格子なら止まる |
+| alignment | 帯ごとの位置のずれの報告 (SHA-256、before と after の画像と原製品、帯の名前と番号、反射率と品質マスクの来歴、格子、AOI、方法の版、判定、許容) か、分析者が書いたずれと許容。帯ごとの証拠の種類と全体の `coverage` を記録 | どれかの報告が fail。書いたずれが許容を超える | 証拠が無い、欠けがある。報告が abstain、別の AOI、未知の版、比較より緩い許容、測っていない帯に根拠が無い。報告が別の画像、入れ替えた before と after、別の帯の番号や来歴、別の格子、同じ帯に 2 つなら止まる |
 | acquisition_time | before が after より前、間隔が許容の中 | 順が逆、間隔が許容の外 | 日時が分からない、許容が無い |
 | season | 年間の日の差 (年をまたぐ差は短い方)、または観測ごとの期間 | 許容の外 | 日時が分からない、許容が無い |
 | sun_angles | 太陽天頂角の差 (方位角は許容があるときだけ) | 許容の外 | 角度が分からない、許容が無い |
@@ -195,6 +195,10 @@ Python 3.12.2、numpy 2.5.5、rasterio 1.5.2、GDAL 3.12.2。Sentinel-2 は東�
 ## RS-10 の測定の証拠での再実行 (2026-12-04)
 
 2025-01-31 と 02-10 の時間の比較を、近赤外の位置のずれの報告 (pass、変位 0.017, −0.033 画素) を証拠に、赤は別に測った報告を `other_bands_rationale` に書いて流し直すと、alignment が pass、総合も pass になった。原版と再処理版の組は、近赤外の測定が版 1 で fail、版 2 (RS-10-fix の判定) で abstain (中央値 0.375 画素、1 窓が信頼できる超過)、赤は fail なので再実行していない。版 2 でも 2025-01-31 と 02-10 は、全ての窓が余裕を含めて許容に収まり pass のまま。雲の多い 2 つの組は測定が abstain。詳しくは [image-registration](image-registration.md)。
+
+## RS-11 の帯ごとの測定の証拠での再実行 (2026-12-04)
+
+2025-01-31 と 02-10 の時間の比較を、近赤外 (B08) と赤 (B04) のそれぞれの位置のずれの報告 (どちらも pass、RS-10 と同じ規則と許容 0.3 画素) を `registration_reports` に並べて流し直すと、alignment が pass、`coverage` は `measured_all_bands` (宣言の帯なし)、総合も pass になった。その後の指標の差、分類、区域の集計は [index-change](index-change.md)。
 
 ## 適用できない条件と未確認
 

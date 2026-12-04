@@ -564,12 +564,86 @@ def test_another_resolution_is_refused(tmp_path, scenes):
     assert code == 1 and "grid" in " ".join(c["errors"])
 
 
+def reports(tmp, scenes, before, after, bands=("nir", "red")):
+    """One measured report per band: [{path, sha256}] for alignment.registration_reports."""
+    out = []
+    for band in bands:
+        spec = reg_spec(scenes[before], scenes[after], band=band)
+        if band == "red":                    # the synthetic red is half the NIR: half its spread
+            spec["acceptance"]["min_texture_std"] = {"value": 0.004, "rationale": "test: half of the NIR rule"}
+        _, _, d = measure(tmp, spec, out=f"reg_{band}_{before}_{after}")
+        out.append({"path": str(d / "registration_report.json"),
+                    "sha256": cs.tr._sha256(d / "registration_report.json")})
+    return out
+
+
+def multi(tmp, scenes, before, after, regs, bands=("red", "nir"), **extra):
+    spec = tc.cmp_spec(scenes[before], scenes[after], alignment=False)
+    spec["bands"] = list(bands)
+    spec["alignment"] = {"registration_reports": regs, "tolerance_pixels": 0.3, "rationale": "test", **extra}
+    return tc.compare(tmp, spec, out=f"cmp_{len(list(tmp.iterdir()))}")
+
+
+def test_every_compared_band_measured_is_recorded_per_band(tmp_path, scenes):
+    regs = reports(tmp_path, scenes, "jan31", "feb10")
+    code, rep, _ = multi(tmp_path, scenes, "jan31", "feb10", regs)
+    al = rep["checks"]["alignment"]
+    assert code == 0 and al["verdict"] == "pass" and al["values"]["coverage"] == "measured_all_bands"
+    pb = al["values"]["per_band"]
+    assert set(pb) == {"red", "nir"} and all(x["evidence_kind"] == "measured_registration_report" for x in pb.values())
+    assert {pb["red"]["band_name"], pb["nir"]["band_name"]} == {"B04", "B08"}
+    assert pb["nir"]["report_sha256"] == regs[0]["sha256"] and pb["nir"]["method_version"] in cs.REGISTRATION_VERSIONS
+    assert al["values"]["declared_bands"] == []
+
+
+def test_an_unmeasured_band_is_never_recorded_as_measured(tmp_path, scenes):
+    regs = reports(tmp_path, scenes, "jan31", "feb10", bands=("nir",))
+    _, rep, _ = multi(tmp_path, scenes, "jan31", "feb10", regs)
+    assert rep["checks"]["alignment"]["verdict"] == "abstain"
+    assert rep["checks"]["alignment"]["values"]["per_band"]["red"]["evidence_kind"] == "not_measured"
+    _, rep, _ = multi(tmp_path, scenes, "jan31", "feb10", regs, other_bands_rationale="test: one focal plane")
+    v = rep["checks"]["alignment"]["values"]
+    assert rep["checks"]["alignment"]["verdict"] == "pass" and v["coverage"] == "measured_with_declared_bands"
+    assert v["per_band"]["red"]["evidence_kind"] == "declared_by_analyst" and v["declared_bands"] == ["red"]
+    assert "declared" in rep["checks"]["alignment"]["reason"]
+
+
+def test_two_reports_for_one_band_stop(tmp_path, scenes):
+    regs = reports(tmp_path, scenes, "jan31", "feb10", bands=("nir",))
+    code, rep, _ = multi(tmp_path, scenes, "jan31", "feb10", regs + regs)
+    assert code == 1 and "two registration reports" in " ".join(rep["errors"])
+
+
+@pytest.mark.parametrize("field,value,word", [("band_number", 99, "band number"),
+                                              ("provenance_sha256", "0" * 64, "provenance"),
+                                              ("quality_mask_provenance_sha256", "0" * 64, "quality mask")])
+def test_a_report_of_another_band_number_or_provenance_stops(tmp_path, scenes, field, value, word):
+    regs = reports(tmp_path, scenes, "jan31", "feb10")
+    p = Path(regs[0]["path"])
+    rep = json.loads(p.read_text(encoding="utf-8"))
+    rep["inputs"]["moving"][field] = value
+    d = tmp_path / "edited"
+    d.mkdir()
+    (d / "registration_report.json").write_text(json.dumps(rep), encoding="utf-8")
+    regs[0] = {"path": str(d / "registration_report.json"), "sha256": cs.tr._sha256(d / "registration_report.json")}
+    code, c, _ = multi(tmp_path, scenes, "jan31", "feb10", regs)
+    assert code == 1 and word in " ".join(c["errors"])
+
+
+def test_a_failing_band_fails_the_alignment(tmp_path, scenes):
+    regs = reports(tmp_path, scenes, "jan31", "feb10_shifted")
+    _, rep, _ = multi(tmp_path, scenes, "jan31", "feb10_shifted", regs)
+    assert rep["checks"]["alignment"]["verdict"] == "fail"
+    assert rep["checks"]["alignment"]["values"]["per_band"]["nir"]["verdict"] == "fail"
+
+
 def test_declared_evidence_is_kept_and_marked_as_declared(tmp_path, scenes):
     spec = tc.cmp_spec(scenes["jan31"], scenes["feb10"])
     code, rep, _ = tc.compare(tmp_path, spec)
     al = rep["checks"]["alignment"]
     assert al["verdict"] == "pass" and al["values"]["evidence_kind"] == "declared_by_analyst"
-    assert "not measured by this skill" in al["reason"]
+    assert "not measured by this skill" in al["reason"] and al["values"]["coverage"] == "declared_by_analyst"
+    assert all(x["evidence_kind"] == "declared_by_analyst" for x in al["values"]["per_band"].values())
 
 
 def test_the_example_spec_in_assets_is_complete():

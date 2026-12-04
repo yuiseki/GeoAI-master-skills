@@ -1,0 +1,493 @@
+{
+ "purpose": "RS-11 mutation tests of the optical change analysis (2026-12-04). Run: systemd-run --user --scope -q -p MemoryMax=8G -p MemorySwapMax=0 -p CPUQuota=400% -- python3 tools/mutate.py docs/remote-sensing-pipeline/mutations-rs11.json --work <new folder>",
+ "copy": [
+  ".agents/skills/remote-sensing-comparability",
+  ".agents/skills/map-area-estimation",
+  "docs/remote-sensing-pipeline"
+ ],
+ "mutations": [
+  {
+   "name": "old registration report accepted (compare) [required 1]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py",
+   "old": "        if version not in REGISTRATION_VERSIONS:\n            problems.append(f\"band {key}: the report's method version",
+   "new": "        if False:\n            problems.append(f\"band {key}: the report's method version",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py"
+   ]
+  },
+  {
+   "name": "old registration version accepted by index_change [required 1]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "        if x.get(\"method_version\") not in cs.REGISTRATION_VERSIONS:",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "comparison from an earlier alignment check accepted [required 1]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "    if \"coverage\" not in vals:",
+   "new": "    if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "unmeasured band recorded as measured [required 2]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py",
+   "old": "        per_band[k] = ({\"evidence_kind\": \"declared_by_analyst\", \"rationale\": rationale} if rationale else\n                       {\"evidence_kind\": \"not_measured\"})",
+   "new": "        per_band[k] = {\"evidence_kind\": \"measured_registration_report\"}",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py"
+   ]
+  },
+  {
+   "name": "declared bands reported as all measured [required 2]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py",
+   "old": "\"coverage\": \"measured_all_bands\" if not unmeasured else \"measured_with_declared_bands\",",
+   "new": "\"coverage\": \"measured_all_bands\",",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py"
+   ]
+  },
+  {
+   "name": "unmeasured band without a rationale passes [required 2]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py",
+   "old": "    if unmeasured and not rationale:\n        problems.append",
+   "new": "    if False:\n        problems.append",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py"
+   ]
+  },
+  {
+   "name": "comparison of another AOI used [required 3]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "    if len(set(keys.values())) > 1:",
+   "new": "    if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "registration report of another AOI accepted [required 3]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py",
+   "old": "            problems.append(f\"band {key}: the report measured another AOI than this comparison's\")",
+   "new": "            pass",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py"
+   ]
+  },
+  {
+   "name": "common valid mask ignored [required 4]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "    ok = inside & common & fb & fa",
+   "new": "    ok = inside & fb & fa",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "diagnostic mask used for analysis [required 5]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "    if mp.get(\"use\") != \"analysis\":\n        errors.append(f\"the mask provenance says use",
+   "new": "    if False:\n        errors.append(f\"the mask provenance says use",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "diagnostic comparison mask used for analysis [required 5]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "    if mo.get(\"use\") != \"analysis\":\n        return None, [f\"the comparison's mask is",
+   "new": "    if False:\n        return None, [f\"the comparison's mask is",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "manifest SHA-256 not checked [required 6]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "        if tr._sha256(p) != rec.get(\"sha256\"):\n            errors.append(f\"the {side} manifest",
+   "new": "        if False:\n            errors.append(f\"the {side} manifest",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "missing acquisition time allowed [required 6]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "        if not t:\n            errors.append(f\"the {side} manifest has no acquisition time",
+   "new": "        if False:\n            errors.append(f\"the {side} manifest has no acquisition time",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "before and after swapped in the difference [required 7]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "    diff = (vb - va) if a.difference == \"before_minus_after\" else (va - vb)",
+   "new": "    diff = (va - vb) if a.difference == \"before_minus_after\" else (vb - va)",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "dates and roles bound from the after manifest [required 7]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "        keys = [k for k, x in man[\"before\"][\"bands\"].items() if x[\"files\"][\"reflectance\"][\"sha256\"] == sb]",
+   "new": "        keys = [k for k, x in man[\"after\"][\"bands\"].items() if x[\"files\"][\"reflectance\"][\"sha256\"] == sb] or list(man[\"before\"][\"bands\"])[:1]",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "scale ignored [required 8]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "    diff = np.where(ok, diff * a.scale, np.nan)",
+   "new": "    diff = np.where(ok, diff, np.nan)",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "sign of the table not checked [required 8]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "    want = {k: _norm(at.get(k)) for k in (\"index\", \"difference\", \"scale\")}",
+   "new": "    want = {k: _norm(at.get(k)) for k in (\"index\", \"scale\")}\n    want[\"difference\"] = _norm(q[\"difference\"])",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "SHA-256 skipped when the path matches [required 9]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "    if out.get(\"sha256\") != raster_sha:",
+   "new": "    if Path(out.get(\"path\") or \"\").resolve() != Path(raster).resolve() and out.get(\"sha256\") != raster_sha:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "zonal SHA-256 skipped when the path matches [required 9]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/zonal_summary.py",
+   "old": "    if out.get(\"sha256\") != s:",
+   "new": "    if Path(out.get(\"path\") or \"\").resolve() != Path(raster).resolve() and out.get(\"sha256\") != s:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_zonal_summary.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "legend of another classification accepted [required 10]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/zonal_summary.py",
+   "old": "            if legend_rec.get(\"sha256\") != sha256(a.legend):",
+   "new": "            if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_zonal_summary.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "NoData classified as no change [required 11]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "def classify(v, classes):\n    out = np.full(v.shape, UNCLASSIFIED, np.uint8)",
+   "new": "def classify(v, classes):\n    v = np.nan_to_num(v, nan=0.0)\n    out = np.full(v.shape, UNCLASSIFIED, np.uint8)",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "unobservable area counted as no change [required 11]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "\"change_computed\": m(valid), \"classified_change\": m(change), \"classified_no_change\": m(nochange),",
+   "new": "\"change_computed\": m(valid), \"classified_change\": m(change), \"classified_no_change\": m(nochange + counts[\"nodata\"]),",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "planar area called a ground area [required 12]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "    return {\"kind\": \"projected_planar_area\", \"unit\": \"m2\"",
+   "new": "    return {\"kind\": \"ground_area\", \"unit\": \"m2\"",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "UTM accepted as an equal-area projection [required 12]",
+   "file": ".agents/skills/map-area-estimation/scripts/area_estimate.py",
+   "old": "            if not any(k in m.lower() for k in EQUAL_AREA):",
+   "new": "            if False:",
+   "tests": [
+    ".agents/skills/map-area-estimation/scripts/test_area_estimate.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "cell area without the rotation terms [required 12]",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/zonal_summary.py",
+   "old": "        cell = abs(transform.a * transform.e - transform.b * transform.d)",
+   "new": "        cell = abs(transform.a * transform.e)",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_zonal_summary.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "adjusted area without a sample [required 13]",
+   "file": ".agents/skills/map-area-estimation/scripts/area_estimate.py",
+   "old": "    if \"samples\" not in spec:\n        report[\"status\"] = \"mapped_area_only\"",
+   "new": "    if False:\n        report[\"status\"] = \"mapped_area_only\"",
+   "tests": [
+    ".agents/skills/map-area-estimation/scripts/test_area_estimate.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "band number of a registration report not checked",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py",
+   "old": "        if r.get(\"band_number\") != b[\"band_number\"]:",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py"
+   ]
+  },
+  {
+   "name": "provenance of a registration report not checked",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py",
+   "old": "        if r.get(\"provenance_sha256\") != b[\"files\"][\"provenance\"][\"sha256\"]:",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py"
+   ]
+  },
+  {
+   "name": "quality mask provenance of a registration report not checked",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py",
+   "old": "        if r.get(\"quality_mask_provenance_sha256\") != qmp:",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py"
+   ]
+  },
+  {
+   "name": "two reports for one band accepted",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/compare_scenes.py",
+   "old": "        if key in per_band:\n            raise CompareError([f\"two registration reports",
+   "new": "        if False:\n            raise CompareError([f\"two registration reports",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_measure_registration.py"
+   ]
+  },
+  {
+   "name": "band number of an index role not checked",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "            if (rec[\"band_name\"], rec[\"band_number\"]) != (mb[\"band_name\"], mb[\"band_number\"]):",
+   "new": "            if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "quality mask provenance of an index role not checked",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "            if (rec[\"files\"].get(\"quality_mask_provenance\") or {}).get(\"sha256\") != \\\n                    (mb[\"files\"].get(\"quality_mask_provenance\") or {}).get(\"sha256\"):",
+   "new": "            if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "index schema_version not checked",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "        if p.get(\"schema_version\") != si.SCHEMA_VERSION:",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "index definition version not checked",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "            if idx.get(\"definition_version\") != si.DEFINITION_VERSION:",
+   "new": "            if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "index raster grid not checked",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "        if g != _grid(p.get(\"output_grid\")):",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "common mask file SHA-256 not checked",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/index_change.py",
+   "old": "    if not mask.is_file() or tr._sha256(mask) != (mp.get(\"output\") or {}).get(\"sha256\") or \\\n            mo.get(\"sha256\") != (mp.get(\"output\") or {}).get(\"sha256\"):",
+   "new": "    if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_index_change.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "provenance status not checked by classify",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "    if kind not in PROVENANCE or p.get(\"status\") != \"ok\":",
+   "new": "    if kind not in PROVENANCE:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "non-finite thresholds accepted",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "        if any(b is not None and not _finite(b) for b in bounds):",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "thresholds beyond the quantity's range accepted",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "        if limit is not None and any(math.isfinite(b) and abs(b) > limit for b in (lo, hi)):",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "duplicate class names accepted",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "        if c.get(\"name\") in names:",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "internal mask ignored by classify",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "    v[ndv | mk] = np.nan",
+   "new": "    v[ndv] = np.nan",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "NoData not written in the class raster's metadata",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "    prof.update(dtype=\"uint8\", nodata=NODATA, compress=\"deflate\")",
+   "new": "    prof.update(dtype=\"uint8\", nodata=None, compress=\"deflate\")",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "class raster grid not checked against the provenance",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/classify_raster.py",
+   "old": "        if g != recorded_grid:",
+   "new": "        if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_classify_raster.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py",
+    "docs/remote-sensing-pipeline/test_change_area_estimate.py"
+   ]
+  },
+  {
+   "name": "zone overlap not reported",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/zonal_summary.py",
+   "old": "    return {\"pixels_in_more_than_one_zone\": int((count > 1).sum()), \"overlapping_pairs\": pairs,",
+   "new": "    return {\"pixels_in_more_than_one_zone\": 0, \"overlapping_pairs\": [],",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_zonal_summary.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "invalid zone geometry accepted",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/zonal_summary.py",
+   "old": "    if invalid:\n        raise Refused([f\"zones {invalid[:10]} are not valid",
+   "new": "    if False:\n        raise Refused([f\"zones {invalid[:10]} are not valid",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_zonal_summary.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "non-polygon zones accepted",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/zonal_summary.py",
+   "old": "    if bad_type:",
+   "new": "    if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_zonal_summary.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "internal mask ignored by zonal classes",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/zonal_summary.py",
+   "old": "            v = np.where(masked, int(nd), v)",
+   "new": "            v = v",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_zonal_summary.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  },
+  {
+   "name": "NoData of the class raster not checked by zonal",
+   "file": ".agents/skills/remote-sensing-comparability/scripts/zonal_summary.py",
+   "old": "            if nodata is None or nd is None or float(nodata) != float(nd):",
+   "new": "            if False:",
+   "tests": [
+    ".agents/skills/remote-sensing-comparability/scripts/test_zonal_summary.py",
+    ".agents/skills/remote-sensing-comparability/scripts/test_change_pipeline.py"
+   ]
+  }
+ ]
+}

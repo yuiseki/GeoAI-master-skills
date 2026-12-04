@@ -376,6 +376,21 @@
   prompt: 変化の検出の要件で、2 時点の画像の位置のずれが 0.3 画素以内であることを示す必要がある。画素より細かいずれを、どの精度で測れたかも書きたい。
   expect: [remote-sensing-comparability, remote-sensing-comparability/references/image-registration.md]
 
+- id: r11-change-classes-and-unobservable
+  kind: implicit
+  prompt: 2 つの日付の Sentinel-2 から作った NDVI の差を、決めた閾値で増加、変化なし、減少に分け、その面積を出したい。雲で見えなかった所や範囲の外を、変化なしと混ぜないで数えたい。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/index-change.md]
+
+- id: r11-threshold-sensitivity
+  kind: implicit
+  prompt: 光学衛星画像の指標の差を閾値で分類した変化の面積が、閾値の選び方でどれだけ変わるかを示したい。正解の現地データは無い。
+  expect: [remote-sensing-comparability, remote-sensing-comparability/references/index-change.md]
+
+- id: r11-change-map-adjusted-area
+  kind: implicit
+  prompt: 閾値で分類した変化図があり、変化と変化なしのクラスごとに、層別に無作為に選んだ地点で目視の参照ラベルを付けた。変化の面積を誤りを調整して区間つきで報告したい。
+  expect: [map-area-estimation, map-area-estimation/references/stratified-area-estimation.md]
+
 - id: n6-land-cover-by-ward
   kind: negative
   prompt: 分類済みの土地被覆の地図 (クラスのコードのラスタ) を、行政区ごとのクラスの面積に集計したい。

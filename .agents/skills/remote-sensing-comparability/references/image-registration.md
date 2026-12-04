@@ -79,18 +79,21 @@ P は合成の画像での経験的な余裕で、実画像の誤差の数学的
 
 ## 比較の検査への接続
 
-`compare_scenes.py` の仕様の `alignment` に、`registration_report`、`registration_report_sha256`、`tolerance_pixels`、`rationale` (と、測っていない帯に当てるなら `other_bands_rationale`) を書く。照合と結果:
+`compare_scenes.py` の仕様の `alignment` に、比べる帯ごとの報告を `registration_reports` (`[{path, sha256}]`)、`tolerance_pixels`、`rationale` (と、測っていない帯に当てるなら `other_bands_rationale`) を書く (RS-11)。1 つの報告の旧い形 (`registration_report` と `registration_report_sha256`) も受ける。照合と結果 (報告ごと):
 
 | 照合 | 合わないとき |
 |---|---|
-| 報告の SHA-256 が仕様の値と同じ | 止まる |
+| 報告の SHA-256 が仕様の値と同じ、完了した報告 | 止まる |
+| 測った帯が比べる帯にある、同じ帯に報告が 2 つ無い | 止まる |
 | 報告の基準と移動側の反射率の SHA-256 と原製品 ID が、before と after のもの | 止まる (入れ替わっていればそう書く) |
-| 帯の名前、格子 (CRS、affine、大きさ) | 止まる (別の解像度の測定を含む) |
-| 測定の方法の版が既知 | abstain |
+| 帯の名前と番号、反射率の来歴と品質マスクの来歴の SHA-256、格子 (CRS、affine、大きさ) | 止まる (別の解像度の測定を含む) |
+| 測定の方法の版が今のもの | abstain |
 | AOI が同じ (全格子どうし、または同じ SHA-256 の AOI のファイル) | abstain |
 | 比べる帯が全て測った帯か、`other_bands_rationale` がある | abstain |
 | 報告の許容が、比較の許容以下 | abstain |
-| 報告の判定 | pass は pass、fail は fail、abstain は abstain |
+| 報告の判定 | どれかが fail なら fail、どれかが abstain なら abstain、全て pass なら pass |
+
+帯ごとの証拠を `values.per_band` に (`measured_registration_report`、`declared_by_analyst`、`not_measured`)、全体を `values.coverage` に (`measured_all_bands`、`measured_with_declared_bands`、`declared_by_analyst`) 書く。測っていない帯を測ったとは記録しない。指標の差 (`index_change.py`) は `coverage` の無い旧い比較と、今の版でない報告を abstain にする。
 
 証拠の種類を `evidence_kind` に書く。`measured_registration_report` (この報告) と `declared_by_analyst` (仕様に書いた測ったずれ。互換のために残す。理由の文に「分析者が書いた、このスキルでは測っていない」と書く)。書かれた証拠を測った結果に見せない。
 

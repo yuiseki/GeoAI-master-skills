@@ -223,12 +223,12 @@
     - [ ] 大気補正の QA (SR_CLOUD_QA、SR_ATMOS_OPACITY、SR_QA_AEROSOL) で除く規則。効き方を測ってから
     - [x] `references/comparability.md`: 2 つの観測の比較可能性 (比較の目的、manifest、来歴、放射量、センサー、処理基準、格子、位置合わせの証拠、時間と季節と太陽と観測の角度、マスクの規則を pass、fail、abstain で判定)、共通の有効画素の会計、出力の結び付け、GDAL と shapely との照合、実データ (配信元の違い、原版と再処理版、2 つの日付、雲、Landsat 7 と 9)
     - [ ] 撮影を選ぶ規則
-    - [x] `references/image-registration.md`: 同じ格子の 2 つの観測の位置のずれ (平行移動) の測定 (measure_registration.py)。マスクつきの正規化相互相関の全探索と放物線のサブピクセル、窓ごとの採用と除外 (有効割合、テクスチャ、ピーク、曖昧さ、探索の境界)、大域の中央値と散らばり、ユークリッド距離の窓の余裕 (放物線 0.2、整数 0.9 画素、検証の外は abstain) と全ての窓が許容に収まることを求める pass、fail、abstain、比較の alignment への結び付け (SHA-256、役割、帯、格子、AOI、版)。合成の検証 (軸別とユークリッドの 2 つの尺度)、scikit-image との照合、実データ (原版と再処理版は近赤外が abstain、赤が fail、2025-01-31 と 02-10 は pass で dNDVI まで、雲の組は abstain)
+    - [x] `references/image-registration.md`: 同じ格子の 2 つの観測の位置のずれ (平行移動) の測定 (measure_registration.py)。マスクつきの正規化相互相関の全探索と放物線のサブピクセル、窓ごとの採用と除外 (有効割合、テクスチャ、ピーク、曖昧さ、探索の境界)、大域の中央値と散らばり、ユークリッド距離の窓の余裕 (放物線 0.2、整数 0.9 画素、検証の外は abstain) と全ての窓が許容に収まることを求める pass、fail、abstain、比較の alignment への帯ごとの結び付け (SHA-256、役割、帯の名前と番号、来歴、格子、AOI、版、全ての帯の実測か宣言か)。合成の検証 (軸別とユークリッドの 2 つの尺度)、scikit-image との照合、実データ (原版と再処理版は近赤外が abstain、赤が fail、2025-01-31 と 02-10 は pass で dNDVI まで、雲の組は abstain)
     - [ ] 回転、拡大縮小、局所の変形の測定と、画像の位置の補正
     - [ ] 鋭い縁や実際の変化のある模様での、サブピクセルの精度の検証
     - [ ] 反射率に直した浮動小数の配信形式の実データでの確認
     - [x] `references/spectral-indices.md`: 6 つの正規化差の指標 (NDVI、McFeeters の NDWI、MNDWI、NDBI、NDMI、NBR) の定義と帯、入力の検査、格子と面積平均 (10 m から 20 m)、分母の許容値と診断、画素の会計、解釈の限界、DEA Tools と GDAL との照合、実データ (東京の Sentinel-2、京都の Landsat 9 と 7、琵琶湖の分母の感度)
-    - [x] `references/index-change.md`: 指標の時点間の差 (index_change.py、日付と役割の結び付け、比較が pass のときだけ)、出典つきの閾値の分類 (classify_raster.py、Key と Benson の dNBR)、区域の面積と統計 (zonal_summary.py)、numpy との照合、実データ (東京は abstain)
+    - [x] `references/index-change.md`: 光学の変化の分析の流れと来歴の形。指標の時点間の差 (index_change.py、manifest と共通有効マスクと AOI と帯の役割と番号の照合、位置合わせの証拠の版、画素の会計、比較が pass のときだけ)、出典つきの閾値の分類 (classify_raster.py、SHA-256 の照合、NoData と未分類、面積の会計、Key と Benson の dNBR)、区域の面積と統計 (zonal_summary.py、来歴と凡例の照合、区域の妥当性と重なり、行列式のセルの面積)、閾値の感度、通しの既知解、numpy と shapely との照合、変異のテスト、実データ (東京の dNDVI、大田区)
     - [ ] 係数のある指標 (EVI、SAVI) と、欠けた細かい画素を除いた集約
     - [x] `references/temporal-compositing.md`: 3 つ以上の観測の時間方向の中央値の合成。観測の採用条件 (製品のメタデータの撮影の日時、期間、撮影の重複、全ての組の時間の比較と役割ごとの照合)、全ての帯で同じ有効な観測の集合、最低有効観測回数、観測の数と最初と最後の観測と時間差の画像、画素の会計、観測されていないスペクトルと指標との非可換、メモリの予算とブロック、xarray との照合、実データ (位置合わせの証拠が無く止まる)
     - [ ] 実データで合成まで進めること (位置のずれの測定が要る)。全ての組を求めない規則 (基準の観測との組だけなど)

@@ -740,27 +740,31 @@ def _aoi_key(spec, base):
 
 
 def check_alignment(spec, manifests=None, base=Path(".")):
-    """The alignment evidence: a registration report of measure_registration.py (measured, bound to these images by
-    SHA-256, roles, band, grid, AOI and method version), or the analyst's declared shift (kept for compatibility,
-    marked as declared and not measured here)."""
+    """The alignment evidence: registration reports of measure_registration.py (measured, one per band, each bound to
+    these images by SHA-256, roles, band name and number, the reflectance and quality mask provenances, grid, AOI and
+    method version), or the analyst's declared shift (kept for compatibility, marked as declared, not measured here).
+    values.coverage says which: measured_all_bands, measured_with_declared_bands (some bands rest on
+    other_bands_rationale, a declaration) or declared_by_analyst; values.per_band says it per compared band."""
     a = spec.get("alignment")
     ev = ["one grid does not show that the ground is at the same pixels"]
-    if isinstance(a, dict) and a.get("registration_report"):
+    if isinstance(a, dict) and (a.get("registration_report") or a.get("registration_reports") is not None):
         return _measured_alignment(a, spec, manifests, base, ev)
     ev.append("declared evidence: this script checks the declared shift against the tolerance; it does not measure")
+    declared = {"coverage": "declared_by_analyst", "declared_bands": list(spec.get("bands") or []),
+                "per_band": {k: {"evidence_kind": "declared_by_analyst"} for k in spec.get("bands") or []}}
     if not isinstance(a, dict):
         return check("abstain", "no evidence that the images are aligned: a pixel-by-pixel comparison over time "
-                                "cannot be judged", ev)
+                                "cannot be judged", ev, {"evidence_kind": None, "coverage": None, "per_band": {}})
     shift, tol = a.get("measured_shift_pixels") or {}, a.get("tolerance_pixels")
     ok = (a.get("method") and a.get("rationale") and isinstance(a.get("evidence"), list) and a["evidence"]
           and all(tr._finite_number(shift.get(k)) for k in ("x", "y")) and tr._finite_number(tol) and tol > 0)
     if not ok:
         return check("abstain", "the alignment evidence lacks a method, a measured shift (x, y in pixels), a "
                                 "tolerance, a rationale or its evidence", ev,
-                     {"alignment": a, "evidence_kind": "declared_by_analyst"})
+                     {"alignment": a, "evidence_kind": "declared_by_analyst", **declared})
     size = math.hypot(shift["x"], shift["y"])
     vals = {"method": a["method"], "shift_pixels": shift, "shift_size_pixels": size, "tolerance_pixels": tol,
-            "rationale": a["rationale"], "evidence_kind": "declared_by_analyst"}
+            "rationale": a["rationale"], "evidence_kind": "declared_by_analyst", **declared}
     if size > tol:
         return check("fail", f"declared shift {size:.3f} pixels exceeds the tolerance {tol} (declared by the analyst, "
                              "not measured by this skill)", ev + a["evidence"], vals)
@@ -768,18 +772,29 @@ def check_alignment(spec, manifests=None, base=Path(".")):
                          "measured by this skill)", ev + a["evidence"], vals)
 
 
-def _measured_alignment(a, spec, manifests, base, ev):
-    p = Path(a["registration_report"])
+def _report_items(a):
+    if a.get("registration_report") and a.get("registration_reports") is not None:
+        raise CompareError(["alignment: give registration_reports (one per band) or registration_report, not both"])
+    if a.get("registration_report"):
+        return [{"path": a["registration_report"], "sha256": a.get("registration_report_sha256")}]
+    r = a.get("registration_reports")
+    if not (isinstance(r, list) and r and all(isinstance(x, dict) and x.get("path") for x in r)):
+        raise CompareError(["alignment.registration_reports must list {path, sha256} of each band's registration "
+                            "report"])
+    return r
+
+
+def _bind_report(item, spec, manifests, base):
+    """One registration report bound to this comparison: (band key, the report, its path and SHA-256). A report
+    that is not of these images, roles, band, provenances and grid stops the run."""
+    p = Path(item["path"])
     p = p if p.is_absolute() else base / p
     if not p.is_file():
         raise CompareError([f"the registration report {p} does not exist"])
     sha = tr._sha256(p)
-    if a.get("registration_report_sha256") != sha:
-        raise CompareError([f"the registration report's SHA-256 {sha[:12]} is not the "
-                            f"registration_report_sha256 the spec names ({str(a.get('registration_report_sha256'))[:12]})"])
-    tol = a.get("tolerance_pixels")
-    if not (tr._finite_number(tol) and tol > 0 and a.get("rationale")):
-        raise CompareError(["alignment needs tolerance_pixels (> 0) and a rationale for this comparison"])
+    if item.get("sha256") != sha:
+        raise CompareError([f"the registration report's SHA-256 {sha[:12]} is not the SHA-256 the spec names "
+                            f"({str(item.get('sha256'))[:12]}) for {p.name}"])
     rep = json.loads(_text(p))
     if rep.get("kind") != "registration_report" or rep.get("status") != "ok":
         raise CompareError([f"{p} is not a completed registration report"])
@@ -802,42 +817,84 @@ def _measured_alignment(a, spec, manifests, base, ev):
                                 f"({b['product_id']}, {b['files']['reflectance']['sha256'][:12]}){how}"])
         if r.get("band_name") != b["band_name"]:
             raise CompareError([f"the registration report's {rrole} band {r.get('band_name')} is not {b['band_name']}"])
+        if r.get("band_number") != b["band_number"]:
+            raise CompareError([f"the registration report's {rrole} band number {r.get('band_number')} is not "
+                                f"{b['band_number']} of {b['band_name']}"])
+        if r.get("provenance_sha256") != b["files"]["provenance"]["sha256"]:
+            raise CompareError([f"the registration report's {rrole} reflectance provenance is not the {role} "
+                                f"provenance of band {key} (SHA-256)"])
+        qmp = (b["files"]["quality_mask_provenance"] or {}).get("sha256")
+        if r.get("quality_mask_provenance_sha256") != qmp:
+            raise CompareError([f"the registration report's {rrole} quality mask provenance is not the {role} one of "
+                                f"band {key} (SHA-256)"])
     if rep.get("grid") != manifests["before"]["bands"][key]["grid"]:
         raise CompareError(["the registration report's grid (CRS, transform, size) is not the grid of this "
                             "comparison: a measurement at another resolution or extent"])
-    vals = {"evidence_kind": "measured_registration_report", "report": str(p), "report_sha256": sha,
-            "measured_band": measured, "report_verdict": rep.get("verdict"), "global": rep.get("global"),
-            "spread": rep.get("spread"), "precision_px": rep.get("precision_px"),
-            "accepted_windows": rep.get("accepted_windows"), "method_version": (rep.get("method") or {}).get("version"),
-            "report_tolerance_pixels": (rep.get("tolerance") or {}).get("pixels"), "tolerance_pixels": tol,
-            "rationale": a["rationale"]}
-    ev = ev + [f"registration report {p.name} (SHA-256 {sha[:12]}), bound to the before and after images by "
-               "SHA-256, product and band"]
-    others = [k for k in spec["bands"] if manifests["before"]["bands"][k]["band_name"] != measured]
-    problems = []
-    if vals["method_version"] not in REGISTRATION_VERSIONS:
-        problems.append(f"the report's method version {vals['method_version']!r} is not one this check knows")
-    rk, ck = rep.get("aoi") or {}, _aoi_key(spec, base)
-    if not (rk.get("whole_grid") is True and ck["whole_grid"]) and not (
-            rk.get("whole_grid") is False and not ck["whole_grid"] and rk.get("sha256") == ck["sha256"]):
-        problems.append("the report measured another AOI than this comparison's")
-    if others and not a.get("other_bands_rationale"):
-        problems.append(f"the evidence is for band {measured}; the bands {others} need their own measurement or "
-                        "other_bands_rationale")
-    rt = vals["report_tolerance_pixels"]
-    if not tr._finite_number(rt) or rt > tol:
-        problems.append(f"the report was judged against {rt} pixels, looser than this comparison's {tol}")
+    return key, rep, p, sha
+
+
+def _measured_alignment(a, spec, manifests, base, ev):
+    tol = a.get("tolerance_pixels")
+    if not (tr._finite_number(tol) and tol > 0 and a.get("rationale")):
+        raise CompareError(["alignment needs tolerance_pixels (> 0) and a rationale for this comparison"])
+    per_band, problems, verdicts = {}, [], {}
+    ck = _aoi_key(spec, base)
+    for item in _report_items(a):
+        key, rep, p, sha = _bind_report(item, spec, manifests, base)
+        if key in per_band:
+            raise CompareError([f"two registration reports for band {key}: give one per band"])
+        rt = (rep.get("tolerance") or {}).get("pixels")
+        version = (rep.get("method") or {}).get("version")
+        per_band[key] = {"evidence_kind": "measured_registration_report", "band_name": manifests["before"]["bands"][key]
+                         ["band_name"], "band_number": manifests["before"]["bands"][key]["band_number"],
+                         "report": str(p), "report_sha256": sha, "method_version": version,
+                         "verdict": rep.get("verdict"), "reasons": rep.get("reasons"), "global": rep.get("global"),
+                         "max_window_magnitude": rep.get("max_window_magnitude"),
+                         "precision_px": rep.get("precision_px"), "accepted_windows": rep.get("accepted_windows"),
+                         "report_tolerance_pixels": rt}
+        ev.append(f"registration report {p.name} (SHA-256 {sha[:12]}) for band {key}, bound to the before and after "
+                  "images by SHA-256, product, band name and number, provenances and grid")
+        if version not in REGISTRATION_VERSIONS:
+            problems.append(f"band {key}: the report's method version {version!r} is not one this check knows")
+        rk = rep.get("aoi") or {}
+        if not (rk.get("whole_grid") is True and ck["whole_grid"]) and not (
+                rk.get("whole_grid") is False and not ck["whole_grid"] and rk.get("sha256") == ck["sha256"]):
+            problems.append(f"band {key}: the report measured another AOI than this comparison's")
+        if not tr._finite_number(rt) or rt > tol:
+            problems.append(f"band {key}: the report was judged against {rt} pixels, looser than this comparison's "
+                            f"{tol}")
+        verdicts[key] = rep.get("verdict")
+    unmeasured = [k for k in spec["bands"] if k not in per_band]
+    rationale = a.get("other_bands_rationale")
+    for k in unmeasured:
+        per_band[k] = ({"evidence_kind": "declared_by_analyst", "rationale": rationale} if rationale else
+                       {"evidence_kind": "not_measured"})
+    if unmeasured and not rationale:
+        problems.append(f"the bands {unmeasured} have no registration report; they need their own measurement or "
+                        "other_bands_rationale (a declaration, not a measurement)")
+    measured = [k for k in spec["bands"] if k not in unmeasured]
+    vals = {"evidence_kind": "measured_registration_report",
+            "coverage": "measured_all_bands" if not unmeasured else "measured_with_declared_bands",
+            "measured_bands": measured, "declared_bands": unmeasured if rationale else [],
+            "per_band": {k: per_band[k] for k in spec["bands"]}, "method_versions": sorted({
+                per_band[k]["method_version"] for k in measured}, key=str),
+            "tolerance_pixels": tol, "rationale": a["rationale"], "other_bands_rationale": rationale}
     if problems:
         return check("abstain", "; ".join(problems), ev, vals)
-    v = rep.get("verdict")
-    if v == "pass":
-        return check("pass", f"measured: median displacement {rep['global']['magnitude']:.3f} px and every one of "
-                             f"the {rep.get('accepted_windows')} accepted windows within the tolerance with the "
-                             "window allowance (the measured windows, not every pixel of the AOI)", ev, vals)
-    if v == "fail":
-        return check("fail", "measured misregistration beyond the tolerance: " + "; ".join(rep.get("reasons") or []),
-                     ev, vals)
-    return check("abstain", "the measurement abstained: " + "; ".join(rep.get("reasons") or []), ev, vals)
+    failed = [k for k in measured if verdicts[k] == "fail"]
+    undecided = [k for k in measured if verdicts[k] != "pass" and k not in failed]
+    declared = (f"; the bands {unmeasured} rest on other_bands_rationale (declared by the analyst, not measured)"
+                if unmeasured else "")
+    if failed:
+        return check("fail", "measured misregistration beyond the tolerance: " + "; ".join(
+            f"{k}: " + "; ".join(per_band[k]["reasons"] or []) for k in failed), ev, vals)
+    if undecided:
+        return check("abstain", "the measurement abstained: " + "; ".join(
+            f"{k}: " + "; ".join(per_band[k]["reasons"] or []) for k in undecided), ev, vals)
+    return check("pass", "measured: " + ", ".join(
+        f"{k} median {per_band[k]['global']['magnitude']:.3f} px" for k in measured) + ", every accepted window "
+        "within the tolerance with the window allowance (the measured windows, not every pixel of the AOI)"
+        + declared, ev, vals)
 
 
 def _tolerance(spec, name, keys=("max",)):
@@ -1204,7 +1261,8 @@ def run_compare(spec_path, out_dir):
         measurements["equivalence"] = {"per_band": stats, "definition": "after - before at the common valid pixels"}
     unverified = [
         ("the alignment rests on a registration report of measure_registration.py (measured on its windows and "
-         "band; not a proven bound over the AOI)" if (spec.get("alignment") or {}).get("registration_report") else
+         "band; not a proven bound over the AOI)" if ((spec.get("alignment") or {}).get("registration_report") or
+                                                      (spec.get("alignment") or {}).get("registration_reports")) else
          "the alignment is the analyst's declared evidence; this script does not measure shifts"),
         "sun and view angles are means over the tile or scene, not per pixel of the AOI; no BRDF correction",
         "no harmonization between sensors or satellites",

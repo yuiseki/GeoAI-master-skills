@@ -58,8 +58,8 @@ def test_change_classes_and_zones_against_independent_arithmetic(tmp_path):
     zone = box(tr.c + 13, tr.f - 101, tr.c + 97, tr.f - 7)
     gpd.GeoDataFrame({"zid": ["z"]}, geometry=[zone], crs="EPSG:32654").to_file(tmp_path / "z.gpkg")
     assert zs.main(["classes", str(tmp_path / "c" / "classes.tif"), str(tmp_path / "z.gpkg"), "--zone-id", "zid",
-                    "--legend", str(tmp_path / "c" / "legend.csv"), "--area-unit", "m2", "--out",
-                    str(tmp_path / "a.csv")]) == 0
+                    "--legend", str(tmp_path / "c" / "legend.csv"), "--provenance", str(tmp_path / "c" / "classes.json"),
+                    "--area-unit", "m2", "--min-valid-pixels", "1", "--out", str(tmp_path / "a.csv")]) == 0
     ours = pd.read_csv(tmp_path / "a.csv").set_index("class_code")["pixels"]
     cells = [cl[r, c] for r in range(cl.shape[0]) for c in range(cl.shape[1])
              if zone.contains(Point(*(tr @ (c + 0.5, r + 0.5))))]
@@ -107,7 +107,8 @@ def test_real_tokyo_change_abstains_and_ndvi_by_ward(tmp_path):
     wards.to_file(tmp_path / "wards.gpkg")
     out = tmp_path / "ward_ndvi.csv"
     assert zs.main(["stats", str(tmp_path / "ndvi_jan31" / "spectral_index.tif"), str(tmp_path / "wards.gpkg"),
-                    "--zone-id", "N03_007", "--min-valid-pixels", "10", "--out", str(out)]) == 0
+                    "--zone-id", "N03_007", "--provenance", str(tmp_path / "ndvi_jan31" / "spectral_index.json"),
+                    "--min-valid-pixels", "10", "--out", str(out)]) == 0
     t = pd.read_csv(out, dtype={"N03_007": str})
     print(json.dumps({"comparison": rep["overall"], "change": {"status": chg["status"],
                                                                "abstained": chg["comparison"]["abstained"]},

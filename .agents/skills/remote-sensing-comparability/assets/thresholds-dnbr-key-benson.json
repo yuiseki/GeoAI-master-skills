@@ -2,14 +2,14 @@
  "name": "USGS FIREMON dNBR burn severity levels (Key and Benson)",
  "source": "Key, C. H. and Benson, N. C. (2006) Landscape Assessment (LA): Sampling and analysis methods. In: FIREMON: Fire effects monitoring and inventory system, USDA Forest Service RMRS-GTR-164-CD. The ranges here were transcribed from secondary citations of that table (for example UN-SPIDER's recommended practice for burn severity); they were not checked against the original report.",
  "applies_to": {"index": "NBR", "difference": "before_minus_after", "scale": 1000, "note": "dNBR = (NBR before - NBR after) x 1000; positive where vegetation burned"},
- "limits": "Not physical constants. The levels were set for Landsat in the western United States and are meant to be calibrated with field severity (CBI) for the region, vegetation and season. Sentinel-2 bands (B8 or B8A, B12) differ from Landsat's; the time between fire and the post-fire image, regrowth and snow change dNBR; a relativized index (RdNBR, RBR) is often preferred across vegetation types. Values beyond -500 and 1300 are left unclassified.",
+ "limits": "Not physical constants. The levels were set for Landsat in the western United States and are meant to be calibrated with field severity (CBI) for the region, vegetation and season. Sentinel-2 bands (B8 or B8A, B12) differ from Landsat's; the time between fire and the post-fire image, regrowth and snow change dNBR; a relativized index (RdNBR, RBR) is often preferred across vegetation types. Values beyond -500 and 1300 are left unclassified. The levels classify burn severity of NBR before - after only; they are not a classification of land surface change in general and are not carried over to other indices.",
  "classes": [
-  {"name": "enhanced_regrowth_high", "min": -500, "max": -250},
-  {"name": "enhanced_regrowth_low", "min": -250, "max": -100},
-  {"name": "unburned", "min": -100, "max": 100},
-  {"name": "low", "min": 100, "max": 270},
-  {"name": "moderate_low", "min": 270, "max": 440},
-  {"name": "moderate_high", "min": 440, "max": 660},
-  {"name": "high", "min": 660, "max": 1300}
+  {"name": "enhanced_regrowth_high", "min": -500, "max": -250, "change": true},
+  {"name": "enhanced_regrowth_low", "min": -250, "max": -100, "change": true},
+  {"name": "unburned", "min": -100, "max": 100, "change": false},
+  {"name": "low", "min": 100, "max": 270, "change": true},
+  {"name": "moderate_low", "min": 270, "max": 440, "change": true},
+  {"name": "moderate_high", "min": 440, "max": 660, "change": true},
+  {"name": "high", "min": 660, "max": 1300, "change": true}
  ]
 }
