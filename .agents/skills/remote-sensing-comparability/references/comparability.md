@@ -194,7 +194,7 @@ Python 3.12.2、numpy 2.5.5、rasterio 1.5.2、GDAL 3.12.2。Sentinel-2 は東�
 
 ## RS-10 の測定の証拠での再実行 (2026-12-04)
 
-2025-01-31 と 02-10 の時間の比較を、近赤外の位置のずれの報告 (pass、変位 0.017, −0.033 画素) を証拠に、赤は別に測った報告を `other_bands_rationale` に書いて流し直すと、alignment が pass、総合も pass になった。原版と再処理版の組は、測定が fail (0.375 画素) なので再実行していない。雲の多い 2 つの組は測定が abstain。詳しくは [image-registration](image-registration.md)。
+2025-01-31 と 02-10 の時間の比較を、近赤外の位置のずれの報告 (pass、変位 0.017, −0.033 画素) を証拠に、赤は別に測った報告を `other_bands_rationale` に書いて流し直すと、alignment が pass、総合も pass になった。原版と再処理版の組は、近赤外の測定が版 1 で fail、版 2 (RS-10-fix の判定) で abstain (中央値 0.375 画素、1 窓が信頼できる超過)、赤は fail なので再実行していない。版 2 でも 2025-01-31 と 02-10 は、全ての窓が余裕を含めて許容に収まり pass のまま。雲の多い 2 つの組は測定が abstain。詳しくは [image-registration](image-registration.md)。
 
 ## 適用できない条件と未確認
 

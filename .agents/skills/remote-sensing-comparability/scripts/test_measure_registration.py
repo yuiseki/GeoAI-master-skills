@@ -80,11 +80,31 @@ def test_integer_displacements_and_their_sign(dx, dy):
             assert round(w["integer_dx"]) == dx and round(w["integer_dy"]) == dy
 
 
+P = mr.PRECISION["parabolic"]["allowance_px"]          # the Euclidean allowance of a parabolic window
+
+
+def errors(r, dx, dy):
+    """(largest axis error, Euclidean error) of each accepted window against the known displacement."""
+    return [(max(abs(w["dx"] - dx), abs(w["dy"] - dy)), math.hypot(w["dx"] - dx, w["dy"] - dy))
+            for w in r["windows"] if w["accepted"]]
+
+
 @pytest.mark.parametrize("d", [0.25, 0.5, 0.75, -0.25, 1.4])
 def test_subpixel_displacements_within_the_validated_bound(d):
-    r = run(REF, TEX.render(d, -d / 2))
-    errs = [max(abs(w["dx"] - d), abs(w["dy"] + d / 2)) for w in r["windows"] if w["accepted"]]
-    assert len(errs) == 16 and max(errs) <= mr.SUBPIXEL_VALIDATION["max_abs_error_px"]
+    e = errors(run(REF, TEX.render(d, -d / 2)), d, -d / 2)
+    assert len(e) == 16 and max(x[1] for x in e) <= P
+
+
+@pytest.mark.parametrize("dx,dy", [(1, 1), (-2, 2), (2, -2), (0.35, 0.35), (-0.6, 0.6), (1.3, -1.3), (0.15, 0.15)])
+def test_diagonal_displacements_are_judged_by_their_euclidean_error(dx, dy):
+    r = run(REF, TEX.render(dx, dy))
+    e = errors(r, dx, dy)
+    assert len(e) == 16 and max(x[1] for x in e) <= P
+    assert all(x[0] <= x[1] + 1e-12 for x in e)       # the axis error never exceeds the Euclidean one
+    if dx == round(dx):
+        assert all((w["integer_dx"], w["integer_dy"]) == (dx, dy) for w in r["windows"] if w["accepted"])
+    # 0.15 on both axes is 0.21 px: within 0.3 by its larger axis alone, not with the window allowance
+    assert r["verdict"] != "pass"
 
 
 def test_additive_and_multiplicative_radiometric_change():
@@ -139,7 +159,13 @@ def test_a_local_change_of_the_ground_is_excluded():
     mov[48:96, 48:96] = Texture(99).render()[48:96, 48:96]       # one window rebuilt
     r = run(REF, mov)
     w = [x for x in r["windows"] if (x["row"], x["col"]) == (48, 48)][0]
-    assert not w["accepted"] and "peak" in w["reason"] and r["verdict"] == "pass" and r["accepted"] == 15
+    assert not w["accepted"] and "peak" in w["reason"] and r["accepted"] == 15
+    # the window above reaches the rebuilt block through its 4-pixel search margin and reads 0.12 px: within the
+    # tolerance by the median, not with its window allowance (0.12 + 0.2 > 0.3), so the verdict does not pass
+    above = [x for x in r["windows"] if (x["row"], x["col"]) == (0, 48)][0]
+    assert above["magnitude"] > 0.1 and r["windows_not_within_tolerance"] == 1
+    assert r["global"]["magnitude"] < 0.01 and r["verdict"] == "abstain"
+    assert run(REF, mov, tolerance=0.4)["verdict"] == "pass"
 
 
 def test_a_uniform_image_cannot_be_measured():
@@ -193,30 +219,123 @@ def test_a_global_median_of_zero_with_large_local_displacements_is_not_aligned()
     assert r["spread"]["max_deviation_from_median"] > 1.0 and r["single_translation_explains"] is False
 
 
+# The verdict rules on windows of known displacement (decide works on the accepted window records)
+
+def fake(disps, size=48, grid=4):
+    """Accepted window records on a grid x grid layout of size-pixel windows, with the given (dx, dy)."""
+    pos = [(r * size, c * size) for r in range(grid) for c in range(grid)]
+    return [{"row": r, "col": c, "dx": float(dx), "dy": float(dy), "accepted": True}
+            for (r, c), (dx, dy) in zip(pos, disps)]
+
+
+def decide(disps, **kw):
+    p = params(**kw)
+    return mr.decide(fake(disps), p, centre=(96, 96))
+
+
+def test_errors_on_both_axes_add_up_in_the_euclidean_norm():
+    ok = decide([(0.07, 0.07)] * 16)           # 0.099 px: 0.099 + 0.2 within 0.3
+    bad = decide([(0.075, 0.075)] * 16)        # 0.075 on each axis but 0.106 px: 0.306 is beyond 0.3
+    assert ok["verdict"] == "pass" and bad["verdict"] == "abstain"
+    assert bad["global"]["magnitude"] == pytest.approx(math.hypot(0.075, 0.075))
+    assert "window" in " ".join(bad["reasons"])
+
+
+def test_the_allowance_of_the_median_combines_both_axes():
+    rng = np.random.default_rng(5)
+    d = rng.normal(0, 0.03, (16, 2))
+    r = decide([tuple(x) for x in d], tolerance=1.0, max_local_spread=1.0)
+    se = [1.2533 * 1.4826 * float(np.median(np.abs(d[:, i] - np.median(d[:, i])))) / 4 for i in (0, 1)]
+    assert r["allowance_px"] == pytest.approx(P + 2 * math.hypot(*se))
+
+
+def test_a_median_near_zero_does_not_hide_a_window_beyond_the_tolerance():
+    # one window reliably beyond (0.7 - 0.2 > 0.3); one in sixteen is under max_fraction_beyond, and the spread rule
+    # is loose here: only the window rule stops the pass
+    r = decide([(0.0, 0.01)] * 15 + [(0.7, 0.0)], max_local_spread=1.0)
+    assert abs(r["global"]["dx"]) < 0.01 and r["windows_beyond_tolerance"] == 1 and r["verdict"] == "abstain"
+    assert "reliable local misregistration" in " ".join(r["reasons"])
+    # a window not reliably beyond, but not within with its allowance (0.2 + 0.2 > 0.3)
+    r = decide([(0.0, 0.01)] * 15 + [(0.2, 0.0)])
+    assert r["windows_beyond_tolerance"] == 0 and r["windows_not_within_tolerance"] == 1
+    assert r["verdict"] == "abstain"
+
+
+def test_a_local_shift_in_one_window_of_a_real_scene():
+    mov = TEX.render()
+    mov[48:96, 48:96] = TEX.render(0.7, 0)[48:96, 48:96]
+    r = run(REF, mov, max_local_spread=1.0)
+    assert abs(r["global"]["dx"]) < 0.05 and r["windows_beyond_tolerance"] == 1 and r["verdict"] == "abstain"
+
+
+def test_the_pass_boundary_of_the_tolerance():
+    m = math.hypot(0.06, 0.08)
+    assert decide([(0.06, 0.08)] * 16, tolerance=m + P)["verdict"] == "pass"
+    assert decide([(0.06, 0.08)] * 16, tolerance=m + P - 1e-9)["verdict"] == "abstain"
+
+
+def test_the_fail_boundary_of_the_tolerance():
+    m = math.hypot(0.36, 0.48)
+    assert decide([(0.36, 0.48)] * 16, tolerance=m - P + 1e-9)["verdict"] == "abstain"
+    assert decide([(0.36, 0.48)] * 16, tolerance=m - P - 1e-9)["verdict"] == "fail"
+
+
+def test_unvalidated_precision_conditions_abstain():
+    for kw in (dict(window_size=32, window_step=32), dict(min_valid_fraction=0.7),
+               dict(subpixel="none", window_size=32, window_step=32)):
+        r = run(REF, TEX.render(3, 0), tolerance=0.5, **kw)        # a 3-pixel shift, plainly beyond 0.5
+        assert r["precision_px"] is None and r["verdict"] == "abstain", kw
+        assert "not validated" in " ".join(r["reasons"]) and "not validated" in r["precision_basis"]
+
+
+def test_tied_peaks_are_ambiguous_and_a_flat_peak_has_no_vertex():
+    surf = np.full((9, 9), 0.1)
+    surf[4, 2] = surf[4, 6] = 0.9                       # two equal, separated maxima
+    assert mr.second_peak(surf, 4, 2) == pytest.approx(0.9)
+    surf[4, 1:8] = 0.9                                  # a flat ridge: no other local maximum ...
+    assert mr.second_peak(surf, 4, 4) is None
+    assert mr.parabola(0.9, 0.9, 0.9) is None           # ... and no curved vertex
+    assert mr.parabola(0.9, 0.9, 0.5) == pytest.approx(-0.5)
+
+
+def test_a_pattern_with_two_equal_matches_is_not_measured():
+    yy, xx = np.mgrid[:200, :200]
+    per = 0.2 + 0.05 * np.sin(2 * np.pi * xx / 4) + 0.03 * np.sin(2 * np.pi * yy / 7.3)
+    r = run(per, np.roll(per, 1, axis=1))                # matches at +1 and -3 columns, equally good
+    assert r["accepted"] == 0 and r["verdict"] == "abstain"
+    assert all("ambigu" in w["reason"] for w in r["windows"])
+
+
+def test_a_ridge_without_a_peak_is_not_measured():
+    yy = np.mgrid[:200, :200][0]
+    ridge = 0.2 + 0.05 * np.sin(2 * np.pi * yy / 23.0) + 0.02 * np.sin(2 * np.pi * yy / 9.1)    # no texture along x
+    r = run(ridge, ridge.copy())
+    assert r["accepted"] == 0 and r["verdict"] == "abstain"
+
+
 def test_a_tolerance_finer_than_the_precision_abstains():
     r = run(REF, TEX.render(), tolerance=0.1)
     assert r["verdict"] == "abstain" and "precision" in " ".join(r["reasons"])
 
 
-def test_integer_mode_claims_half_a_pixel():
-    r = run(REF, TEX.render(0.25, 0), subpixel="none", tolerance=0.5)
-    assert r["precision_px"] == 0.5 and r["global"]["dx"] == 0 and r["verdict"] == "pass"
-    assert run(REF, TEX.render(0.25, 0), subpixel="none", tolerance=0.3)["verdict"] == "abstain"
-    assert run(REF, TEX.render(2, 0), subpixel="none", tolerance=0.5)["verdict"] == "fail"
-
-
-def test_subpixel_outside_its_validated_conditions_falls_back_to_half_a_pixel():
-    r = run(REF, TEX.render(), window_size=32, window_step=32, tolerance=0.5)
-    assert r["precision_px"] == 0.5 and "not validated" in r["precision_basis"]
+def test_integer_mode_claims_its_euclidean_allowance():
+    # an integer peak is up to half a pixel off on each axis: 0.71 px on the diagonal, 0.9 with the margin
+    Pi = mr.PRECISION["none"]["allowance_px"]
+    assert Pi >= math.sqrt(0.5)
+    r = run(REF, TEX.render(0.25, 0), subpixel="none", tolerance=1.0)
+    assert r["precision_px"] == Pi and r["global"]["dx"] == 0 and r["verdict"] == "pass"
+    assert run(REF, TEX.render(0.25, 0), subpixel="none", tolerance=0.5)["verdict"] == "abstain"
+    assert run(REF, TEX.render(3, 0), subpixel="none", tolerance=1.0)["verdict"] == "fail"
 
 
 def test_windows_in_one_corner_do_not_cover_the_area():
     ref = REF.copy()                                   # only the top-left corner of the AOI can be measured
     ref[100:, :] = np.nan
     ref[:, 100:] = np.nan
-    r = mr.measure(ref, TEX.render(), params(window_size=24, window_step=24, min_windows=4, tolerance=1.0))
-    assert r["accepted"] >= 4
-    assert r["verdict"] == "abstain" and r["quadrants"] < 3
+    # 48-pixel windows (validated conditions, so only the quadrant rule can stop the pass): 4 in one quadrant
+    r = mr.measure(ref, TEX.render(), params(min_windows=4, tolerance=1.0))
+    assert r["accepted"] == 4 and r["precision_px"] is not None
+    assert r["verdict"] == "abstain" and r["quadrants"] == 1 and "quadrants" in " ".join(r["reasons"])
 
 
 def test_the_window_count_condition():
@@ -228,7 +347,7 @@ def test_the_tolerance_decides():
     r = run(REF, TEX.render(0.25, 0), tolerance=0.6)
     assert r["verdict"] == "pass"
     r = run(REF, TEX.render(0.25, 0), tolerance=0.3)
-    assert r["verdict"] == "abstain"                 # 0.25 + 0.15 does not fit in 0.3, and 0.25 is not beyond it
+    assert r["verdict"] == "abstain"                 # 0.25 + 0.2 does not fit in 0.3, and 0.25 is not beyond it
 
 
 # End to end: scenes made by the skill's own steps
@@ -310,6 +429,10 @@ def test_a_missing_acceptance_rule_stops(tmp_path, scenes):
     code, rep, _ = measure(tmp_path, s)
     assert code == 1 and "min_windows" in " ".join(rep["errors"])
     s = reg_spec(scenes["jan31"], scenes["feb10"])
+    s["acceptance"]["min_peak_ncc"] = {"value": 0.5}                   # a value with no rationale
+    code, rep, _ = measure(tmp_path, s, out="no_rationale")
+    assert code == 1 and "min_peak_ncc" in " ".join(rep["errors"])
+    s = reg_spec(scenes["jan31"], scenes["feb10"])
     s["measurement_region"]["decided_before_measurement"] = False
     code, rep, _ = measure(tmp_path, s, out="late")
     assert code == 1 and "before" in " ".join(rep["errors"])
@@ -375,6 +498,18 @@ def test_the_report_is_bound_by_its_sha256_roles_and_images(tmp_path, scenes):
     assert code == 1 and "after" in " ".join(rep["errors"])
 
 
+def test_a_refused_report_or_an_unmeasured_band_stops(tmp_path, scenes):
+    d = tmp_path / "refused"
+    d.mkdir()
+    (d / "registration_report.json").write_text(json.dumps({"kind": "registration_report", "status": "failed",
+                                                            "errors": ["test"]}), encoding="utf-8")
+    code, rep, _ = comparison(tmp_path, scenes, "jan31", "feb10", d)
+    assert code == 1 and "not a completed registration report" in " ".join(rep["errors"])
+    _, _, out = measure(tmp_path, reg_spec(scenes["jan31"], scenes["feb10"]))       # B08 measured, B04 compared
+    code, rep, _ = comparison(tmp_path, scenes, "jan31", "feb10", out, bands=("red",))
+    assert code == 1 and "not among the compared bands" in " ".join(rep["errors"])
+
+
 def test_evidence_for_another_band_needs_a_reason(tmp_path, scenes):
     _, _, out = measure(tmp_path, reg_spec(scenes["jan31"], scenes["feb10"]))
     _, rep, _ = comparison(tmp_path, scenes, "jan31", "feb10", out, bands=("red", "nir"))
@@ -400,6 +535,11 @@ def test_another_aoi_or_method_version_abstains(tmp_path, scenes):
     (old / "registration_report.json").write_text(json.dumps(rep), encoding="utf-8")
     _, c, _ = comparison(tmp_path, scenes, "jan31", "feb10", old)
     assert c["checks"]["alignment"]["verdict"] == "abstain" and "version" in c["checks"]["alignment"]["reason"]
+    # a report of version 1 was judged by the per-axis bound and the median alone: not evidence for this version
+    rep["method"]["version"] = V1
+    (old / "registration_report.json").write_text(json.dumps(rep), encoding="utf-8")
+    _, c, _ = comparison(tmp_path, scenes, "jan31", "feb10", old)
+    assert c["checks"]["alignment"]["verdict"] == "abstain" and "version" in c["checks"]["alignment"]["reason"]
     rep = json.loads(rp.read_text(encoding="utf-8"))
     rep["aoi"] = {"whole_grid": False, "path": "elsewhere.geojson", "sha256": "1" * 64}
     other = tmp_path / "other_aoi"
@@ -407,6 +547,10 @@ def test_another_aoi_or_method_version_abstains(tmp_path, scenes):
     (other / "registration_report.json").write_text(json.dumps(rep), encoding="utf-8")
     _, c, _ = comparison(tmp_path, scenes, "jan31", "feb10", other)
     assert c["checks"]["alignment"]["verdict"] == "abstain" and "AOI" in c["checks"]["alignment"]["reason"]
+
+
+V1 = ("measure_registration 1: masked normalized cross-correlation over the pixels valid in both, full integer "
+      "search, separable parabolic sub-pixel peak")
 
 
 def test_another_resolution_is_refused(tmp_path, scenes):

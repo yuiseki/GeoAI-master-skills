@@ -725,8 +725,10 @@ def check_native_resolution(m):
     return check("pass", "the same native resolution, on its own grid", [], vals)
 
 
-REGISTRATION_VERSIONS = ("measure_registration 1: masked normalized cross-correlation over the pixels valid in "
-                         "both, full integer search, separable parabolic sub-pixel peak",)
+# version 1 judged by a per-axis bound and the median alone; its reports are not evidence here
+REGISTRATION_VERSIONS = ("measure_registration 2: masked normalized cross-correlation over the pixels valid in "
+                         "both, full integer search, separable parabolic sub-pixel peak; Euclidean window allowance, "
+                         "every accepted window within the tolerance",)
 
 
 def _aoi_key(spec, base):
@@ -829,8 +831,9 @@ def _measured_alignment(a, spec, manifests, base, ev):
         return check("abstain", "; ".join(problems), ev, vals)
     v = rep.get("verdict")
     if v == "pass":
-        return check("pass", f"measured: median displacement {rep['global']['magnitude']:.3f} px within the "
-                             f"tolerance ({rep.get('accepted_windows')} windows)", ev, vals)
+        return check("pass", f"measured: median displacement {rep['global']['magnitude']:.3f} px and every one of "
+                             f"the {rep.get('accepted_windows')} accepted windows within the tolerance with the "
+                             "window allowance (the measured windows, not every pixel of the AOI)", ev, vals)
     if v == "fail":
         return check("fail", "measured misregistration beyond the tolerance: " + "; ".join(rep.get("reasons") or []),
                      ev, vals)

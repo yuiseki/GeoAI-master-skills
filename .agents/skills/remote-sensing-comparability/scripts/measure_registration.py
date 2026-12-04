@@ -21,18 +21,23 @@ feature in the moving image minus its position in the reference image. correctio
 the moving image onto the reference). In the CRS: dx_m = a dx + b dy, dy_m = d dx + e dy (affine a, b, d, e; for a
 north-up grid e < 0, so a positive row displacement is southward).
 
-Verdict, from the accepted windows (median vector, spread around it, and the precision P):
-- P is 0.5 pixel for integer peaks; for parabolic peaks it is the bound validated on synthetic scenes
-  (SUBPIXEL_VALIDATION) when the window size and valid fraction rules meet the validated conditions, else 0.5.
-- U = P + 2 x the standard error of the median (1.2533 x 1.4826 MAD / sqrt(n), the larger of x and y): an
-  approximate allowance for the median, not a confidence interval of the misregistration over the AOI.
-- abstain when fewer accepted windows than min_windows, or they cover fewer AOI quadrants than min_quadrants.
-- fail when |median| - U > tolerance, or the share of windows with |d| - P > tolerance is above
-  max_fraction_beyond_tolerance (a reliable measurement beyond the tolerance).
-- abstain when the tolerance is below P (finer than the method can tell).
-- pass when |median| + U <= tolerance and every window lies within max_local_spread_pixels of the median (one
-  translation explains them); otherwise abstain.
-The verdict holds for the measured windows and the validated conditions; it is not a proven bound over the AOI.
+Every length below is the Euclidean norm of a 2-D vector: |d| = hypot(dx, dy). Verdict, from the accepted windows
+(each window's displacement d, the median vector m taken axis by axis, and the window allowance P):
+- P is the Euclidean error allowance of one window, from the synthetic validation (PRECISION): the largest
+  Euclidean error found there with a margin, for integer or parabolic peaks. It holds only within the validated
+  conditions (VALIDATED_CONDITIONS); outside them there is no P and the verdict is abstain. P is an empirical
+  allowance on synthetic scenes, not a bound or a confidence interval for any real image.
+- U = P + 2 x hypot(se_x, se_y), se = 1.2533 x 1.4826 MAD / sqrt(n) on each axis: an approximate allowance for the
+  median vector.
+- abstain when fewer accepted windows than min_windows, or they cover fewer AOI quadrants than min_quadrants, or
+  the conditions are outside the validated ones.
+- fail when |m| - U > tolerance, or the share of windows with |d| - P > tolerance is above
+  max_fraction_beyond_tolerance (reliable measurements beyond the tolerance).
+- abstain when the tolerance is below P (finer than the method can tell), or any window has |d| - P > tolerance (a
+  reliable measurement beyond the tolerance: the median does not make it pass).
+- pass when |m| + U <= tolerance, every accepted window has |d| + P <= tolerance, and every window lies within
+  max_local_spread_pixels of m (one translation explains them); otherwise abstain.
+The verdict holds for the measured windows under the validated conditions; it is not a guarantee over the AOI.
 
 Outputs in DIR (a new folder, made whole at the end): registration_report.json (the record) and windows.csv. Exit
 status 0 pass, 3 fail or abstain (report written), 1 refused (registration_report.json with status failed).
@@ -55,16 +60,23 @@ import to_reflectance as tr  # noqa: E402
 
 SCHEMA_VERSION = 1
 METHOD_NAME = "masked_ncc_full_search"
-METHOD_VERSION = ("measure_registration 1: masked normalized cross-correlation over the pixels valid in both, full "
-                  "integer search, separable parabolic sub-pixel peak")
-INTEGER_PRECISION_PX = 0.5
-SUBPIXEL_VALIDATION = {
-    "max_abs_error_px": 0.15, "window_size_min": 48, "valid_fraction_min": 0.8,
+METHOD_VERSION = ("measure_registration 2: masked normalized cross-correlation over the pixels valid in both, full "
+                  "integer search, separable parabolic sub-pixel peak; Euclidean window allowance, every accepted "
+                  "window within the tolerance")
+VALIDATED_CONDITIONS = {
+    "window_size_min": 48, "valid_fraction_min": 0.8,
     "source": "test_measure_registration_crosscheck.py (synthetic scenes: Gaussian blobs of 1 to 3 pixels "
-              "integrated over each pixel analytically; displacements 0 to 2 pixels in steps of 0.05 and 0.25 in "
-              "both axes; additive and multiplicative radiometric change; noise; random cloud holes)",
+              "integrated over each pixel analytically; displacements 0 to 2 pixels in steps of 0.05 on both axes; "
+              "additive and multiplicative radiometric change; noise; random cloud holes; search radius 4)",
     "not_validated": "real images, other textures (sharper edges, aliasing), larger noise, real change, rotation "
-                     "or scale differences"}
+                     "or scale differences, smaller windows or lower valid fractions"}
+MARGIN_RULE = "the largest Euclidean error of the validation x 1.25, rounded up to 0.05 pixel"
+PRECISION = {  # per window, from the synthetic validation (2,625 parabolic windows, 528 integer windows)
+    "parabolic": {"allowance_px": 0.2, "norm": "euclidean", "rule": MARGIN_RULE,
+                  "observed_max_euclidean_px": 0.142, "observed_rmse_euclidean_px": 0.047,
+                  "observed_max_axis_px": 0.141, "observed_rmse_axis_px": 0.042},
+    "none": {"allowance_px": 0.9, "norm": "euclidean", "rule": MARGIN_RULE,
+             "observed_max_euclidean_px": 0.707, "observed_max_axis_px": 0.5}}
 ACCEPTANCE = ("min_valid_fraction", "min_texture_std", "min_peak_ncc", "max_ambiguity_ratio", "min_windows",
               "min_quadrants", "max_local_spread_pixels", "max_fraction_beyond_tolerance")
 REPORT, WINDOWS = "registration_report.json", "windows.csv"
@@ -128,15 +140,15 @@ def second_peak(surf, iy, ix):
 
 
 def precision(p):
-    if p["subpixel"] == "none":
-        return INTEGER_PRECISION_PX, "integer peaks: half a pixel"
-    v = SUBPIXEL_VALIDATION
-    if p["window_size"] >= v["window_size_min"] and p["min_valid_fraction"] >= v["valid_fraction_min"]:
-        return v["max_abs_error_px"], (f"parabolic peaks within the validated conditions (window >= "
-                                       f"{v['window_size_min']}, valid fraction >= {v['valid_fraction_min']}): the "
-                                       "largest error on the synthetic validation, rounded up")
-    return INTEGER_PRECISION_PX, ("parabolic peaks outside the validated conditions: sub-pixel accuracy not "
-                                  "validated, so half a pixel")
+    """The Euclidean allowance P of one window and its basis; None outside the validated conditions."""
+    v, kind = VALIDATED_CONDITIONS, ("integer" if p["subpixel"] == "none" else "parabolic")
+    if p["window_size"] < v["window_size_min"] or p["min_valid_fraction"] < v["valid_fraction_min"]:
+        return None, (f"{kind} peaks outside the validated conditions (window >= {v['window_size_min']}, valid "
+                      f"fraction >= {v['valid_fraction_min']}): precision not validated, none assumed")
+    e = PRECISION[p["subpixel"]]
+    return e["allowance_px"], (f"{kind} peaks within the validated conditions: the largest Euclidean error on the "
+                               f"synthetic validation ({e['observed_max_euclidean_px']} px) x 1.25, rounded up; an "
+                               "empirical allowance, not a bound for real images")
 
 
 def window(ref, mov, r0, c0, p):
@@ -145,7 +157,7 @@ def window(ref, mov, r0, c0, p):
     va = np.isfinite(a)
     rec = {"row": r0, "col": c0, "size": s, "valid_pixels": int(va.sum()), "valid_fraction": float(va.mean()),
            "texture_std": None, "texture_gradient": None, "peak_ncc": None, "second_peak_ncc": None,
-           "ambiguity_ratio": None, "integer_dx": None, "integer_dy": None, "dx": None, "dy": None,
+           "ambiguity_ratio": None, "integer_dx": None, "integer_dy": None, "dx": None, "dy": None, "magnitude": None,
            "at_search_border": None, "accepted": False, "reason": ""}
     if va.any():
         rec["texture_std"] = float(np.std(a[va]))
@@ -186,7 +198,7 @@ def window(ref, mov, r0, c0, p):
             rec["reason"] = "no sub-pixel peak (a neighbouring shift lacks valid pixels or the peak is not curved)"
             return rec
         dx, dy = dx + ox, dy + oy
-    rec.update(dx=dx, dy=dy, accepted=True, reason="accepted")
+    rec.update(dx=dx, dy=dy, magnitude=math.hypot(dx, dy), accepted=True, reason="accepted")
     return rec
 
 
@@ -206,11 +218,18 @@ def measure(ref, mov, p, aoi=None, exclude=None):
     centre = ((r_lo + r_hi) / 2, (c_lo + c_hi) / 2)
     recs = [window(ref, mov, r0, c0, p) for r0 in range(r_lo, r_hi - s + 1, step)
             for c0 in range(c_lo, c_hi - s + 1, step)]
-    acc = [w for w in recs if w["accepted"]]
+    return {"windows": recs, **decide([w for w in recs if w["accepted"]], p, centre)}
+
+
+def decide(acc, p, centre):
+    """The summary and the verdict from the accepted window records (row, col, dx, dy); centre is the AOI centre."""
+    s = p["window_size"]
     P, basis = precision(p)
     T = p["tolerance"]
-    out = {"windows": recs, "accepted": len(acc), "precision_px": P, "precision_basis": basis, "reasons": [],
-           "global": None, "spread": None, "quadrants": 0, "single_translation_explains": None}
+    out = {"accepted": len(acc), "precision_px": P, "precision_norm": "euclidean", "precision_basis": basis,
+           "reasons": [], "global": None, "spread": None, "quadrants": 0, "single_translation_explains": None,
+           "allowance_px": None, "windows_beyond_tolerance": None, "windows_not_within_tolerance": None,
+           "max_window_magnitude": None}
     if acc:
         dx = np.array([w["dx"] for w in acc])
         dy = np.array([w["dy"] for w in acc])
@@ -218,18 +237,20 @@ def measure(ref, mov, p, aoi=None, exclude=None):
         sd = [1.4826 * float(np.median(np.abs(v - m))) for v, m in ((dx, mdx), (dy, mdy))]
         se = [1.2533 * x / math.sqrt(len(acc)) for x in sd]
         dev = np.hypot(dx - mdx, dy - mdy)
+        mag = np.hypot(dx, dy)
         out["global"] = {"dx": mdx, "dy": mdy, "correction_dx": -mdx, "correction_dy": -mdy,
-                         "magnitude": math.hypot(mdx, mdy), "statistic": "median of the accepted windows"}
+                         "magnitude": math.hypot(mdx, mdy), "statistic": "median of the accepted windows, axis by axis"}
         out["spread"] = {"robust_sd_x": sd[0], "robust_sd_y": sd[1], "se_median_x": se[0], "se_median_y": se[1],
-                         "max_deviation_from_median": float(dev.max()),
+                         "se_median": math.hypot(se[0], se[1]), "max_deviation_from_median": float(dev.max()),
                          "range_dx": [float(dx.min()), float(dx.max())], "range_dy": [float(dy.min()), float(dy.max())]}
         out["single_translation_explains"] = bool(dev.max() <= p["max_local_spread"])
+        out["max_window_magnitude"] = float(mag.max())
         quads = {(w["row"] + s / 2 >= centre[0], w["col"] + s / 2 >= centre[1]) for w in acc}
         out["quadrants"] = len(quads)
-        U = P + 2 * max(se)
-        beyond = int((np.hypot(dx, dy) - P > T).sum())
-        out["allowance_px"] = U
-        out["windows_beyond_tolerance"] = beyond
+        if P is not None:
+            out["allowance_px"] = P + 2 * math.hypot(se[0], se[1])
+            out["windows_beyond_tolerance"] = int((mag - P > T).sum())
+            out["windows_not_within_tolerance"] = int((mag + P > T).sum())
     reasons = out["reasons"]
     if len(acc) < p["min_windows"]:
         reasons.append(f"{len(acc)} accepted windows, fewer than min_windows {p['min_windows']}")
@@ -238,28 +259,40 @@ def measure(ref, mov, p, aoi=None, exclude=None):
         reasons.append(f"accepted windows in {out['quadrants']} AOI quadrants, fewer than min_quadrants "
                        f"{p['min_quadrants']}")
         verdict = "abstain"
+    elif P is None:
+        reasons.append(f"{basis}; the median {out['global']['magnitude']:.3f} px is reported, not judged")
+        verdict = "abstain"
     else:
-        g, frac = out["global"], out["windows_beyond_tolerance"] / len(acc)
-        if g["magnitude"] - out["allowance_px"] > T or frac > p["max_fraction_beyond"]:
+        g, U, n = out["global"], out["allowance_px"], len(acc)
+        beyond, not_within = out["windows_beyond_tolerance"], out["windows_not_within_tolerance"]
+        if g["magnitude"] - U > T or beyond / n > p["max_fraction_beyond"]:
             reasons.append(f"misregistration beyond the tolerance {T}: median {g['magnitude']:.3f} px (allowance "
-                           f"{out['allowance_px']:.3f}), {out['windows_beyond_tolerance']} of {len(acc)} windows "
-                           "beyond it")
+                           f"{U:.3f}), {beyond} of {n} windows beyond it")
             verdict = "fail"
         elif T < P:
             reasons.append(f"the tolerance {T} px is finer than the precision {P} px of the method")
             verdict = "abstain"
-        elif g["magnitude"] + out["allowance_px"] <= T and out["single_translation_explains"]:
-            reasons.append(f"median {g['magnitude']:.3f} px plus allowance {out['allowance_px']:.3f} within the "
-                           f"tolerance {T}, and every window within {p['max_local_spread']} px of the median")
+        elif beyond:
+            reasons.append(f"{beyond} of {n} windows beyond the tolerance {T} (|d| - {P} > {T}): a reliable local "
+                           "misregistration or change; the median does not make the windows pass")
+            verdict = "abstain"
+        elif g["magnitude"] + U <= T and not not_within and out["single_translation_explains"]:
+            reasons.append(f"median {g['magnitude']:.3f} px plus allowance {U:.3f} within the tolerance {T}; every "
+                           f"window within it with its allowance {P} (largest {out['max_window_magnitude']:.3f} px); "
+                           f"every window within {p['max_local_spread']} px of the median")
             verdict = "pass"
         else:
+            if not_within:
+                reasons.append(f"{not_within} of {n} windows do not fit in the tolerance {T} with the window "
+                               f"allowance {P} (largest {out['max_window_magnitude']:.3f} px), and are not reliably "
+                               "beyond it")
             if not out["single_translation_explains"]:
                 reasons.append(f"windows lie up to {out['spread']['max_deviation_from_median']:.3f} px from the "
                                f"median, more than max_local_spread_pixels {p['max_local_spread']}: one translation "
                                "does not explain them")
-            if g["magnitude"] + out["allowance_px"] > T:
-                reasons.append(f"median {g['magnitude']:.3f} px plus allowance {out['allowance_px']:.3f} does not "
-                               f"fit in the tolerance {T}, and is not reliably beyond it")
+            if g["magnitude"] + U > T:
+                reasons.append(f"median {g['magnitude']:.3f} px plus allowance {U:.3f} does not fit in the "
+                               f"tolerance {T}, and is not reliably beyond it")
             verdict = "abstain"
     out["verdict"] = verdict
     return out
@@ -428,7 +461,7 @@ def run(spec_path):
         "method": {"name": METHOD_NAME, "version": METHOD_VERSION, "subpixel": p["subpixel"],
                    "search_radius_pixels": p["search_radius"], "window_size_pixels": p["window_size"],
                    "window_step_pixels": p["window_step"],
-                   "validation": {"integer_precision_px": INTEGER_PRECISION_PX, "subpixel": SUBPIXEL_VALIDATION}},
+                   "validation": {"conditions": VALIDATED_CONDITIONS, "precision": PRECISION}},
         "acceptance": spec["acceptance"], "tolerance": spec["tolerance"],
         "conventions": {
             "displacement": "moving minus reference: where a feature of the reference image appears in the moving "
@@ -440,15 +473,17 @@ def run(spec_path):
         "verdict": r["verdict"], "reasons": r["reasons"], "global": r["global"], "spread": r["spread"],
         "single_translation_explains": r["single_translation_explains"], "accepted_windows": r["accepted"],
         "windows_total": len(r["windows"]), "quadrants": r["quadrants"], "precision_px": r["precision_px"],
-        "precision_basis": r["precision_basis"], "allowance_px": r.get("allowance_px"),
-        "windows_beyond_tolerance": r.get("windows_beyond_tolerance"), "windows": r["windows"],
-        "scope": "the verdict is about the measured windows under the validated conditions; it is not a proven bound "
-                 "of the misregistration over the whole AOI",
+        "precision_norm": r["precision_norm"], "precision_basis": r["precision_basis"],
+        "allowance_px": r["allowance_px"], "windows_beyond_tolerance": r["windows_beyond_tolerance"],
+        "windows_not_within_tolerance": r["windows_not_within_tolerance"],
+        "max_window_magnitude": r["max_window_magnitude"], "windows": r["windows"],
+        "scope": "the verdict is about the measured windows under the validated conditions; it is not a guarantee "
+                 "over the whole AOI (unmeasured or rejected windows may hold other displacements)",
         "unverified": [
             "whether the features in the accepted windows are stable between the dates (stated in the spec; real "
             "change that keeps a high correlation is not detected)",
-            "the sub-pixel bound was validated on synthetic scenes only; the spread between real windows is reported "
-            "beside it and is a different quantity",
+            "the window allowance was found on synthetic scenes only: an empirical allowance, not a mathematical "
+            "bound or a confidence interval for this image; the spread between real windows is a different quantity",
             "rotation, scale, affine or local non-linear distortion is not modelled; a translation that does not "
             "explain the windows is reported, not corrected",
             "the evidence is for this band; other bands need their own measurement or a stated reason",

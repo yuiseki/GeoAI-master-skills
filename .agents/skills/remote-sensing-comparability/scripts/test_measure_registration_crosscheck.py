@@ -3,7 +3,7 @@
 # measure_registration.py against what it is not: displacements known analytically (synthetic scenes sampled at
 # other positions, not shifted by the method's own arithmetic), and scikit-image 0.26's phase_cross_correlation
 # (upsampled DFT of Guizar-Sicairos et al. 2008 without masks; masked normalized cross-correlation of Padfield 2012,
-# integer only, with masks). The sweep records the errors that SUBPIXEL_VALIDATION claims. With GEOAI_REALDATA=1:
+# integer only, with masks). The sweep records the errors behind PRECISION (both norms). With GEOAI_REALDATA=1:
 # the fixed Sentinel-2 acquisitions of RS-02 to RS-08 over Tokyo, with every rule fixed below before the first run.
 
 import json
@@ -46,10 +46,14 @@ def sweep(seeds=(21, 22, 23), n=12, tol=0.3):
                     mov = f(mov, rng)
                 r = mr.measure(ref, mov, params(tolerance=tol))
                 for w in r["windows"]:
+                    e = None if not w["accepted"] else (w["dx"] - d[0], w["dy"] - d[1])
                     rows.append({"condition": name, "true": d, "accepted": w["accepted"],
-                                 "err": None if not w["accepted"] else max(abs(w["dx"] - d[0]), abs(w["dy"] - d[1])),
-                                 "err_x": None if not w["accepted"] else w["dx"] - d[0]})
-                rows.append({"condition": name, "true": d, "verdict": r["verdict"], "window": False})
+                                 "axis": None if e is None else max(abs(e[0]), abs(e[1])),
+                                 "eucl": None if e is None else math.hypot(*e)})
+                g = r["global"]
+                rows.append({"condition": name, "true": d, "verdict": r["verdict"], "window": False,
+                             "median_eucl": None if g is None else math.hypot(g["dx"] - d[0], g["dy"] - d[1]),
+                             "allowance": r["allowance_px"]})
     return rows
 
 
@@ -57,35 +61,47 @@ def summary(rows):
     out = {}
     for name in CONDITIONS:
         w = [r for r in rows if r["condition"] == name and r.get("window", True)]
-        e = np.array([r["err"] for r in w if r["accepted"]])
+        a = np.array([r["axis"] for r in w if r["accepted"]])
+        e = np.array([r["eucl"] for r in w if r["accepted"]])
         v = [r for r in rows if r["condition"] == name and r.get("window") is False]
         beyond = [r for r in v if math.hypot(*r["true"]) > 0.3]
-        out[name] = {"windows": len(w), "unmeasured_rate": 1 - len(e) / len(w), "mean_abs": float(e.mean()),
-                     "median_abs": float(np.median(e)), "rmse": float(np.sqrt((e ** 2).mean())),
-                     "max_abs": float(e.max()), "runs": len(v),
+        med = [r for r in v if r["median_eucl"] is not None]
+        out[name] = {"windows": len(w), "unmeasured_rate": 1 - len(e) / len(w),
+                     "axis_rmse": float(np.sqrt((a ** 2).mean())), "axis_max": float(a.max()),
+                     "eucl_mean": float(e.mean()), "eucl_median": float(np.median(e)),
+                     "eucl_rmse": float(np.sqrt((e ** 2).mean())), "eucl_max": float(e.max()),
+                     "median_eucl_max": max(r["median_eucl"] for r in med),
+                     "median_beyond_allowance": sum(r["median_eucl"] > r["allowance"] for r in med), "runs": len(v),
                      "false_pass_rate": sum(r["verdict"] == "pass" for r in beyond) / max(len(beyond), 1),
                      "pass_rate_within": sum(r["verdict"] == "pass" for r in v if math.hypot(*r["true"]) <= 0.1)
                      / max(sum(math.hypot(*r["true"]) <= 0.1 for r in v), 1)}
     return out
 
 
-def test_the_validated_subpixel_bound_and_false_passes():
+def test_the_validated_subpixel_allowance_and_false_passes():
     s = summary(sweep())
     print(json.dumps(s, indent=1))
+    v = mr.PRECISION["parabolic"]
+    assert max(x["eucl_max"] for x in s.values()) == pytest.approx(v["observed_max_euclidean_px"], abs=5e-4)
+    assert max(x["axis_max"] for x in s.values()) == pytest.approx(v["observed_max_axis_px"], abs=5e-4)
     for name, x in s.items():
-        assert x["max_abs"] <= mr.SUBPIXEL_VALIDATION["max_abs_error_px"], name
+        assert x["axis_max"] <= x["eucl_max"] <= v["allowance_px"], name
+        assert x["median_beyond_allowance"] == 0, name    # the median vector within its allowance U in every run
         assert x["false_pass_rate"] == 0, name
 
 
 def test_integer_peaks_are_within_half_a_pixel():
     tex = Texture(31)
     ref = tex.render()
-    errs = []
+    axis, eucl = [], []
     for d in np.arange(-2, 2.01, 0.125):
-        r = mr.measure(ref, tex.render(d, -d), params(subpixel="none", tolerance=0.5))
-        errs += [max(abs(w["dx"] - d), abs(w["dy"] + d)) for w in r["windows"] if w["accepted"]]
-    print(json.dumps({"integer_windows": len(errs), "max_abs": max(errs)}))
-    assert len(errs) > 400 and max(errs) <= 0.5 + 1e-9
+        r = mr.measure(ref, tex.render(d, -d), params(subpixel="none", tolerance=1.0))
+        axis += [max(abs(w["dx"] - d), abs(w["dy"] + d)) for w in r["windows"] if w["accepted"]]
+        eucl += [math.hypot(w["dx"] - d, w["dy"] + d) for w in r["windows"] if w["accepted"]]
+    print(json.dumps({"integer_windows": len(axis), "axis_max": max(axis), "eucl_max": max(eucl)}))
+    assert len(axis) > 400 and max(axis) <= 0.5 + 1e-9
+    v = mr.PRECISION["none"]
+    assert max(eucl) == pytest.approx(v["observed_max_euclidean_px"], abs=5e-4) and max(eucl) <= v["allowance_px"]
 
 
 def test_against_scikit_image_without_masks():
@@ -145,7 +161,8 @@ def test_against_scikit_image_with_masks():
     assert r["accepted"] >= 12 and agree == r["accepted"]
 
 
-# Real data (GEOAI_REALDATA=1). Everything below was fixed on 2026-12-04 before the first run.
+# Real data (GEOAI_REALDATA=1). Everything below was fixed on 2026-12-04 before the first run, and kept unchanged
+# for version 2 of the verdict rules (RS-10-fix).
 REAL = os.environ.get("GEOAI_REALDATA") == "1"
 REAL_RULES = {
     "band": "nir (B08, 10 m)",
@@ -226,6 +243,9 @@ def test_real_tokyo_pairs(tmp_path):
                          "spread": {k: (round(v, 4) if isinstance(v, float) else v) for k, v in
                                     (rep["spread"] or {}).items()},
                          "precision_px": rep["precision_px"], "allowance_px": rep["allowance_px"],
+                         "max_window_magnitude": rep["max_window_magnitude"],
+                         "windows_beyond_tolerance": rep["windows_beyond_tolerance"],
+                         "windows_not_within_tolerance": rep["windows_not_within_tolerance"],
                          "reasons": rep["reasons"],
                          "rejected": sorted({w["reason"].split(":")[0].split(" below")[0] for w in rep["windows"]
                                              if not w["accepted"]})}
@@ -281,10 +301,18 @@ def test_real_tokyo_pairs(tmp_path):
     print(json.dumps({"rules": "fixed before the run (REAL_RULES)", "pairs": out, "comparisons": reruns,
                       "downstream": downstream}, ensure_ascii=False, indent=1, default=str))
     assert all(out[n][b]["verdict"] in ("pass", "fail", "abstain") for n, *_ in PAIRS[1:] for b in ("nir", "red"))
-    # what the first run (2026-12-04) found, kept as a regression check, not as a target
-    v = {n: out[n]["nir"]["verdict"] for n, *_ in PAIRS[1:]}
-    assert v == {"original_vs_reprocessed_2021-02-06": "fail", "2025-01-31_vs_02-10": "pass",
-                 "2025-01-21_vs_01-31_cloudy": "abstain", "2025-01-21_vs_02-10": "abstain"}
-    g = out["original_vs_reprocessed_2021-02-06"]["nir"]["global"]
-    assert g["dx"] == pytest.approx(-0.372, abs=0.01) and g["dy"] == pytest.approx(-0.048, abs=0.01)
+    # what the runs found, kept as a regression check, not as a target. Version 1 (2026-12-04) judged the original
+    # against the reprocessed nir as fail (2 of 16 windows beyond 0.3 with a 0.15 per-axis bound); version 2, with the
+    # same rules and the 0.2 Euclidean window allowance, finds 1 of 16 reliably beyond (under one in ten) and the
+    # median 0.375 not reliably beyond: abstain. The windows and the tolerance were not changed to keep a verdict.
+    v = {n: (out[n]["nir"]["verdict"], out[n]["red"]["verdict"]) for n, *_ in PAIRS[1:]}
+    assert v == {"original_vs_reprocessed_2021-02-06": ("abstain", "fail"), "2025-01-31_vs_02-10": ("pass", "pass"),
+                 "2025-01-21_vs_01-31_cloudy": ("abstain", "abstain"), "2025-01-21_vs_02-10": ("abstain", "abstain")}
+    o = out["original_vs_reprocessed_2021-02-06"]["nir"]
+    assert o["global"]["dx"] == pytest.approx(-0.372, abs=0.01) and o["global"]["dy"] == pytest.approx(-0.048, abs=0.01)
+    assert o["windows_beyond_tolerance"] == 1
+    t = out["2025-01-31_vs_02-10"]
+    assert all(t[b]["max_window_magnitude"] + 0.2 <= 0.3 and t[b]["windows_not_within_tolerance"] == 0
+               for b in ("nir", "red"))
     assert reruns["2025-01-31_vs_02-10"]["overall"] == "pass" and downstream["index_change"]["exit"] == 0
+    assert downstream["index_change"]["pixels"]["valid_both"] == 39181

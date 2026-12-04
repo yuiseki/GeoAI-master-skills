@@ -69,7 +69,7 @@ description: 光学衛星画像 (Sentinel-2 L2A、Landsat 4〜9 Collection 2 Lev
    uvx --with numpy --with rasterio python scripts/measure_registration.py --spec tmp/registration.json --out-dir tmp/reg
    ```
 
-   変位は移動側 − 基準 (x は列で右が正、y は行で下が正)、補正量はその符号の反転。格子が同じことは、ずれが無い証拠ではない。大域の中央値が 0 でも局所の変位が大きければ pass にしない。許容が方法の精度 (整数 0.5 画素、検証した条件の放物線 0.15 画素) より細かければ abstain。窓が足りなければ abstain で、pass を出すために窓を選び直さない。報告を比較の仕様の `alignment` に `registration_report` と SHA-256 で渡す。測った帯の外に当てるなら根拠を書く。
+   変位は移動側 − 基準 (x は列で右が正、y は行で下が正)、補正量はその符号の反転。格子が同じことは、ずれが無い証拠ではない。変位の大きさも誤差の余裕もユークリッド距離で測る。pass には、中央値に余裕を足した大きさと、全ての採用した窓の大きさに窓の余裕 P を足したものが、許容に収まることが要る (中央値が 0 でも許容の外の窓があれば pass にしない)。P は合成での経験的な余裕 (放物線 0.2 画素、整数 0.9 画素) で、実画像の上限ではない。検証した条件 (窓 48 以上、有効割合 0.8 以上) の外と、許容が P より細かいときは abstain。窓が足りなければ abstain で、pass を出すために窓を選び直さない。報告を比較の仕様の `alignment` に `registration_report` と SHA-256 で渡す。測った帯の外に当てるなら根拠を書く。
 11. 2 つの観測を比べるなら、比べてよいかを検査する ([comparability](references/comparability.md))。比較の仕様 (JSON) に、目的 (同じ原製品の配信元の違い、同じ撮影の処理の版の違い、日時の違う観測)、帯、AOI、観測ごとの反射率と来歴と品質マスクの来歴とメタデータ、許容とその根拠、位置合わせの証拠を書く ([assets/comparison-spec-example.json](assets/comparison-spec-example.json))。目的と AOI が無ければ止まる。許容の既定は無く、書かなければその検査は abstain。
 
    ```sh

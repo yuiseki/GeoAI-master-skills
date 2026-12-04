@@ -31,5 +31,5 @@
   "max_local_spread_pixels": {"value": 0.5, "rationale": "one translation explains the windows within half a pixel"},
   "max_fraction_beyond_tolerance": {"value": 0.1, "rationale": "one window in ten may hold real change"}
  },
- "tolerance": {"pixels": 0.3, "rationale": "a third of a pixel: with the validated 0.15-pixel bound it rules out half-pixel shifts"}
+ "tolerance": {"pixels": 0.3, "rationale": "a third of a pixel: with the 0.2-pixel Euclidean window allowance, a pass needs every window within 0.1 pixel and rules out half-pixel shifts"}
 }

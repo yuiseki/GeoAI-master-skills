@@ -223,7 +223,7 @@
     - [ ] 大気補正の QA (SR_CLOUD_QA、SR_ATMOS_OPACITY、SR_QA_AEROSOL) で除く規則。効き方を測ってから
     - [x] `references/comparability.md`: 2 つの観測の比較可能性 (比較の目的、manifest、来歴、放射量、センサー、処理基準、格子、位置合わせの証拠、時間と季節と太陽と観測の角度、マスクの規則を pass、fail、abstain で判定)、共通の有効画素の会計、出力の結び付け、GDAL と shapely との照合、実データ (配信元の違い、原版と再処理版、2 つの日付、雲、Landsat 7 と 9)
     - [ ] 撮影を選ぶ規則
-    - [x] `references/image-registration.md`: 同じ格子の 2 つの観測の位置のずれ (平行移動) の測定 (measure_registration.py)。マスクつきの正規化相互相関の全探索と放物線のサブピクセル、窓ごとの採用と除外 (有効割合、テクスチャ、ピーク、曖昧さ、探索の境界)、大域の中央値と散らばり、検証した精度 (整数 0.5、放物線 0.15 画素) での pass、fail、abstain、比較の alignment への結び付け (SHA-256、役割、帯、格子、AOI、版)。合成の検証、scikit-image との照合、実データ (原版と再処理版は fail、2025-01-31 と 02-10 は pass で dNDVI まで、雲の組は abstain)
+    - [x] `references/image-registration.md`: 同じ格子の 2 つの観測の位置のずれ (平行移動) の測定 (measure_registration.py)。マスクつきの正規化相互相関の全探索と放物線のサブピクセル、窓ごとの採用と除外 (有効割合、テクスチャ、ピーク、曖昧さ、探索の境界)、大域の中央値と散らばり、ユークリッド距離の窓の余裕 (放物線 0.2、整数 0.9 画素、検証の外は abstain) と全ての窓が許容に収まることを求める pass、fail、abstain、比較の alignment への結び付け (SHA-256、役割、帯、格子、AOI、版)。合成の検証 (軸別とユークリッドの 2 つの尺度)、scikit-image との照合、実データ (原版と再処理版は近赤外が abstain、赤が fail、2025-01-31 と 02-10 は pass で dNDVI まで、雲の組は abstain)
     - [ ] 回転、拡大縮小、局所の変形の測定と、画像の位置の補正
     - [ ] 鋭い縁や実際の変化のある模様での、サブピクセルの精度の検証
     - [ ] 反射率に直した浮動小数の配信形式の実データでの確認
