@@ -1,0 +1,478 @@
+{
+ "schema_version": 1,
+ "kind": "rs12_analysis_spec",
+ "plan": "RS12_EXPERIMENT_PLAN.md",
+ "tracker": "RS12_EXPERIMENT_TRACKER.md",
+ "fixed_on": "2026-12-04",
+ "stage": "RS-12a: preregistration only; no new pixel values, no STAC search, no analysis run",
+ "positioning": "reanalysis of a published study for reproducibility and robustness; not an independent confirmation; closeness to the known results is neither a success nor a failure condition",
+ "known_results": {
+  "D_opt": "2023-10-16",
+  "D_opt_observation": {
+   "date": "2023-10-16",
+   "platform": "S2B",
+   "relative_orbit": "R031",
+   "processing_baseline": "05.10"
+  },
+  "last_used_before_D_opt": {
+   "date": "2023-08-25",
+   "platform": "S2A",
+   "relative_orbit": "R074",
+   "processing_baseline": "05.10",
+   "site_share": 0.8347
+  },
+  "gap_days_around_D_opt": 52,
+  "mean_reflectance_before_after": {
+   "B04": [
+    0.1073,
+    0.0598
+   ],
+   "B08": [
+    0.2291,
+    0.0813
+   ]
+  },
+  "D_sar": {
+   "median": "2023-11-26",
+   "iqr": [
+    "2023-08-10",
+    "2023-12-08"
+   ],
+   "difference_to_D_opt_days": 41
+  },
+  "sar_pixel_test": {
+   "site": 0.427,
+   "ctrl": 0.0657,
+   "alpha": 0.001,
+   "enl": 4.4
+  },
+  "aerial_photos": "GSI nendophoto: low-rise buildings present in FY2019, absent in FY2024; only FY2009, 2019, 2024 exist here; acquisition dates unknown",
+  "osm_outline": {
+   "way": 1423054131,
+   "tags": "landuse=construction, construction=commercial",
+   "version": 1,
+   "edited": "2025-08-18",
+   "area_m2": 36370,
+   "sar_grid_pixels": 363
+  },
+  "sources": [
+   "outputs/s2_break.json",
+   "outputs/s2_series.csv",
+   "outputs/blocks.json",
+   "outputs/explore.json",
+   "report.md",
+   "labels/site.geojson"
+  ]
+ },
+ "site_outline_note": "labels/site.geojson is used unchanged; it is a part of the demolished and redeveloped area, not all of it (tracker R010: it covers nearly the whole fan-shaped block; report figure 2: the western neighbour tile 58288_25820 was also demolished); the demolished extent outside the outline is not delineated",
+ "questions": {
+  "Q1": "was the existing radiometric correction valid for the actual products and assets",
+  "Q2": "how much do quality-mask and valid-pixel choices change reflectance and index results",
+  "Q3": "with acquisition time, sensor, processing baseline, season and alignment checked, can the change of SITE be detected",
+  "Q4": "can the change of SITE be told from the variation of the stable urban control (CTRL)",
+  "Q5": "is the existing optical change point robust to the analysis conditions",
+  "Q6": "can the enhanced skills produce results whose provenance and limits a third party can verify"
+ },
+ "grid": {
+  "mgrs_tile": "54SVE",
+  "crs": "EPSG:32654",
+  "resolution_m": 10,
+  "nbr_resolution_m": 20,
+  "resampling": "none",
+  "reprojection": "none"
+ },
+ "aoi_analysis": {
+  "rule": "square of 3200 m centred on the centroid of labels/site.geojson in EPSG:32654, snapped outward to the 10 m pixel edges of 54SVE",
+  "file": "aoi_analysis.geojson (made in RS-12b, SHA-256 recorded)",
+  "used_by": [
+   "registration",
+   "comparison",
+   "spectral_index",
+   "index_change"
+  ]
+ },
+ "fetch_extent": "the analysis AOI plus 200 m; stored apart from the existing raw/s2",
+ "zones": {
+  "SITE": "pixels whose centre is inside labels/site.geojson (EPSG:32654)",
+  "CTRL": {
+   "worldcover": "ESA WorldCover 2021 v200 class 50 at the pixel centre",
+   "tile_label": "labels/labels.csv value 0 for the zoom 16 tile containing the pixel centre",
+   "max_distance_from_site_centroid_m": 1500,
+   "min_distance_from_site_outline_m": 100,
+   "min_pixels": 1000,
+   "reselection_after_analysis": false
+  },
+  "registration_exclusion": {
+   "site_buffer_m": 200,
+   "tile_labels_excluded": [
+    1,
+    2
+   ],
+   "worldcover_classes_excluded": [
+    80
+   ],
+   "stable_feature_rationale": "roads and roofs of urban tiles judged unchanged (label 0) between FY2019 and FY2024 photos; water and known changes excluded; small changes left to the window rules"
+  }
+ },
+ "audit": {
+  "AUD-01": "fixed -0.1 offset from PB 04.00: compare with BOA_ADD_OFFSET and BOA_QUANTIFICATION_VALUE per band in every used MTD_MSIL2A.xml",
+  "AUD-02": "actual coefficients and asset state (original DN or offset-applied or clipped) per distributor",
+  "AUD-03": "DN 0 (fill) among SCL-kept pixels",
+  "AUD-04": "SCL class meaning and frequency by processing baseline in SITE and CTRL",
+  "AUD-05": "share of SCL 7 among kept pixels; effect of excluding it",
+  "AUD-06": "nearest upsampling of B11, B12 and SCL from 20 m; window alignment of later bands; independent pixels counted at 20 m",
+  "AUD-07": "different valid pixel sets per date",
+  "AUD-08": "several items on one date and the processing baseline of the chosen one",
+  "AUD-09": "standardization by the standard deviation over all used dates",
+  "AUD-10": "seasonality and changes of processing baseline around the break",
+  "AUD-11": "observation interval around the change point",
+  "raw_files": "artifacts/_urban/chishirodai-sar-redevelopment/raw/ checked against MANIFEST_s2.json; missing or mismatching files make the item 'not reproducible', never refetched as a substitute"
+ },
+ "selection": {
+  "baseline_investigation": {
+   "collections": [
+    "planetary-computer/sentinel-2-l2a",
+    "earth-search/sentinel-2-c1-l2a"
+   ],
+   "record": "outputs/rs12/items.csv: platform, relative orbit, processing baseline, processing time, sensing time, cloud cover, distributor",
+   "pixel_values": false,
+   "no_common_baseline": "main analysis reported as not analysable (processing baseline); no difference computed"
+  },
+  "pairs": {
+   "M": {
+    "before": [
+     "2019-11-01",
+     "2020-02-29"
+    ],
+    "after": [
+     "2024-11-01",
+     "2025-02-28"
+    ],
+    "acquisition_interval_days": {
+     "min": 1,
+     "max": 2200
+    }
+   },
+   "S-PB": {
+    "before": [
+     "2022-11-01",
+     "2023-02-28"
+    ],
+    "after": [
+     "2023-12-14",
+     "2024-02-29"
+    ],
+    "acquisition_interval_days": {
+     "min": 1,
+     "max": 450
+    }
+   }
+  },
+  "same": [
+   "collection",
+   "platform",
+   "relative_orbit",
+   "processing_baseline",
+   "mgrs_tile"
+  ],
+  "max_scene_cloud_cover_percent": 60,
+  "max_day_of_year_difference": 30,
+  "rank": [
+   "max of the two scene cloud covers, ascending",
+   "day-of-year difference, ascending",
+   "before sensing time, ascending",
+   "after sensing time, ascending",
+   "collection: planetary-computer before earth-search"
+  ],
+  "eligibility_order": [
+   "product check and reflectance conversion exit 0",
+   "quality mask: SITE kept >= 0.90 and CTRL kept >= 0.80 on each date",
+   "registration pass for B04 and B08",
+   "comparison overall pass with coverage measured_all_bands"
+  ],
+  "max_pairs_examined": 10,
+  "on_no_eligible_pair": "not analysable; reported with every examined pair's failing step and reason; conditions not relaxed",
+  "index_computed_only_after_eligibility": true
+ },
+ "main_analysis": {
+  "id": "M",
+  "steps": [
+   "product check",
+   "quality_mask.py",
+   "to_reflectance.py",
+   "measure_registration.py (B04 and B08)",
+   "compare_scenes.py",
+   "spectral_indices.py",
+   "index_change.py",
+   "classify_raster.py",
+   "zonal_summary.py"
+  ],
+  "quality_mask_policy": {
+   "name": "clouds-and-shadows",
+   "exclude": [
+    "cloud_shadow",
+    "cloud_medium_probability",
+    "cloud_high_probability",
+    "thin_cirrus"
+   ],
+   "keep": [
+    "dark_or_cast_shadow",
+    "water",
+    "unclassified",
+    "snow_or_ice"
+   ],
+   "always_excluded": [
+    "no_data",
+    "saturated_or_defective"
+   ]
+  },
+  "bands": {
+   "red": "B04",
+   "nir": "B08"
+  },
+  "index": {
+   "name": "NDVI",
+   "denominator_tolerance": 0.01
+  },
+  "change": {
+   "difference": "after_minus_before",
+   "scale": 1
+  },
+  "registration_rules": {
+   "window_size_pixels": 48,
+   "window_step_pixels": 48,
+   "search_radius_pixels": 4,
+   "subpixel": "parabolic",
+   "min_valid_fraction": 0.8,
+   "min_texture_std": 0.01,
+   "min_peak_ncc": 0.5,
+   "max_ambiguity_ratio": 0.9,
+   "min_windows": 6,
+   "min_quadrants": 3,
+   "max_local_spread_pixels": 0.5,
+   "max_fraction_beyond_tolerance": 0.1,
+   "tolerance_pixels": 0.3,
+   "bands": [
+    "B04",
+    "B08"
+   ]
+  },
+  "comparison_tolerances": {
+   "day_of_year_difference": 30,
+   "sun_zenith_difference_deg": 6,
+   "view_angle_difference_deg": 2
+  },
+  "thresholds": {
+   "primary": 0.1,
+   "sensitivity": [
+    0.05,
+    0.15,
+    0.2
+   ],
+   "rationale": "the settings of RS-11 for comparison; not claimed optimal for demolition"
+  },
+  "classes": [
+   {
+    "name": "decrease",
+    "min": null,
+    "max": "-t",
+    "change": true
+   },
+   {
+    "name": "no_change",
+    "min": "-t",
+    "max": "t",
+    "change": false
+   },
+   {
+    "name": "increase",
+    "min": "t",
+    "max": null,
+    "change": true
+   }
+  ],
+  "class_rule": "[min, max): d = -t is no_change, d = t is increase",
+  "shares": {
+   "denominator": "pixels of the zone with a computed change",
+   "decrease": "d < -t",
+   "increase": "d >= t",
+   "absolute_change": "decrease + increase"
+  },
+  "zonal_min_valid_pixels": 50
+ },
+ "secondary_analyses": {
+  "S-REPRO": {
+   "changes": [],
+   "fixed": "every rule of scripts/03_s2.py",
+   "status": "reproduction check against outputs/s2_series.csv"
+  },
+  "S-RAD": {
+   "changes": [
+    "per-band metadata offsets instead of the fixed -0.1"
+   ],
+   "fixed": "other rules of the existing series",
+   "status": "exploratory"
+  },
+  "S-MASK": {
+   "changes": [
+    "mask policy: SCL 4-7 (existing), SCL 4-6, clouds-and-shadows (main)"
+   ],
+   "fixed": "pair of M or the existing series",
+   "status": "skill procedure for the M pair; exploratory for the series"
+  },
+  "S-COMMON": {
+   "changes": [
+    "mean over the pixels kept on every used date"
+   ],
+   "fixed": "other rules of the existing series",
+   "status": "exploratory"
+  },
+  "S-SEASON": {
+   "changes": [
+    "only November to February observations in W"
+   ],
+   "fixed": "other rules of the existing series",
+   "status": "exploratory"
+  },
+  "S-PB": {
+   "changes": [
+    "periods (see selection.pairs.S-PB)"
+   ],
+   "fixed": "every rule of M",
+   "status": "skill procedure"
+  },
+  "S-NBR": {
+   "changes": [
+    "bands B8A and B12 at 20 m, NBR, dNBR before_minus_after, registration of B8A and B12 at 20 m"
+   ],
+   "fixed": "pair and rules of M; thresholds as symmetric splits 0.05, 0.10, 0.15, 0.20",
+   "status": "skill procedure; thresholds exploratory; Key and Benson levels not used",
+   "pixels_counted_at_m": 20
+  },
+  "S-CP": {
+   "versions": {
+    "V0": "existing recomputed (S-REPRO)",
+    "V1": "per-band coefficients",
+    "V2": "SCL 7 excluded",
+    "V3": "main mask policy",
+    "V4": "relative orbit R074 only",
+    "V5": "PB 05.10 only",
+    "V6": "standardization within W only",
+    "V7": "no standardization",
+    "V8": "NDVI as the single variable",
+    "V9": "common valid pixels (S-COMMON)",
+    "V10": "winter observations only (S-SEASON)"
+   },
+   "method": "rank.break_2seg, min 5 dates per segment, W 2019-04-01 to 2025-03-31",
+   "status": "exploratory"
+  }
+ },
+ "rules": {
+  "no_upsampled_independence": "20 m bands upsampled to 10 m are not more independent pixels",
+  "composite": "not used; if used, every pair's comparison must pass",
+  "unsupported_by_skill": "series breaks and per-date mean series are exploratory, not comparison-passed results"
+ },
+ "metrics": [
+  "valid shares of SITE and CTRL per date and of computed change",
+  "dNDVI mean, median, p05, p25, p75, p95 for SITE and CTRL",
+  "decrease, increase and absolute-change shares at each threshold",
+  "SITE minus CTRL decrease share; CTRL over SITE absolute-change ratio",
+  "threshold sensitivity and the number of thresholds meeting the rules",
+  "break date minus 2023-10-16 per version",
+  "observations bracketing each break: dates, platform, relative orbit, processing baseline, interval",
+  "count and reasons of not-analysable pairs and observations"
+ ],
+ "decision_rules": {
+  "Q1": {
+   "valid_if": "every used product: BOA_ADD_OFFSET -1000 on every band from PB 04.00, none before, BOA_QUANTIFICATION_VALUE 10000, original DN assets",
+   "else": "conditional, listing products and bands, with S-RAD"
+  },
+  "Q2": {
+   "large_change_if": [
+    "|SITE mean NDVI difference| >= 0.02",
+    "SITE valid share difference >= 0.05",
+    "or the Q4 conclusion changes with the policy on the M pair"
+   ]
+  },
+  "Q3": {
+   "conditions_met_if": [
+    "an eligible pair passes the four steps",
+    "SITE computed-change pixels >= 0.90 of SITE"
+   ],
+   "else": "not analysable with the stopping step"
+  },
+  "Q4": {
+   "primary_threshold": 0.1,
+   "site_decrease_share_min": 0.5,
+   "site_minus_ctrl_decrease_share_min": 0.3,
+   "ctrl_abs_change_max_ratio_to_site": 0.5,
+   "sensitivity_thresholds": [
+    0.05,
+    0.15,
+    0.2
+   ],
+   "sensitivity_site_minus_ctrl_decrease_share_min": 0.2,
+   "all_required": true
+  },
+  "Q5": {
+   "max_abs_days_from_D_opt_all_versions": 60,
+   "max_bracket_gap_days_V4_V5": 60,
+   "else": "not robust; 'undecidable' if versions cannot be built"
+  },
+  "Q6": {
+   "verifiable_if": [
+    "every RS-12b output has provenance",
+    "SHA-256 chain from final outputs to original products",
+    "rerun reproduces the SHA-256 of the M change and class rasters"
+   ]
+  }
+ },
+ "not_success": [
+  "SITE valid pixels below 0.90 (mask or computed change)",
+  "registration fail or abstain for B04 or B08; alignment not pass or coverage not measured_all_bands",
+  "processing baseline, satellite, sensor or orbit difference not resolved (processing or sensor check not pass, or no eligible pair)",
+  "CTRL changes comparably (Q4 (c) not met)",
+  "the conclusion holds at one threshold only (Q4 (d) not met)",
+  "the change point explained by a data gap or a processing-baseline change (bracketing observations of different baseline, or gap > 60 days, not kept in V4 and V5)"
+ ],
+ "known_results_role": "neither a success nor a falsification condition",
+ "intervals": "no confidence interval or test treating spatially correlated pixels as independent",
+ "area": {
+  "kind": "projected planar area of pixels (EPSG:32654, 100 m2 per 10 m pixel, affine determinant)",
+  "not": [
+   "the actual demolition area",
+   "a ground area without the scale diagnostic",
+   "an error-adjusted area"
+  ],
+  "population": "pixels with a computed change inside the analysis AOI; outside AOI, not comparable and denominator-excluded pixels are unobservable, not no change",
+  "site_area": "polygon area 36370 m2 beside pixel-centre count x 100 m2",
+  "projection_error": "pyproj areal scale at 5 x 5 points over the analysis AOI; no reprojection",
+  "adjusted_area": "not produced: no independent probability sample; labels/labels.csv are tile-level visual judgments, not reference data of a probability sample"
+ },
+ "outputs_rs12b": {
+  "artifacts_dir": "artifacts/_urban/chishirodai-sar-redevelopment/rs12/ (not in Git)",
+  "outputs_dir": "outputs/rs12/",
+  "files": [
+   "items.csv",
+   "pairs.csv",
+   "sha256.csv",
+   "per-step provenance (artifacts; summaries in outputs)",
+   "comparability_table.csv",
+   "series.csv",
+   "index_change.tif, common valid mask, classes.tif (artifacts)",
+   "site_ctrl.json",
+   "threshold_sensitivity.csv",
+   "existing_comparison.json",
+   "RS12_report.md",
+   "README.md section: rerun steps (appended; existing steps unchanged)"
+  ]
+ },
+ "do_not_modify": [
+  "EXPERIMENT_PLAN.md",
+  "EXPERIMENT_TRACKER.md",
+  "report.md",
+  "labels/",
+  "scripts/",
+  "outputs/ (existing files)"
+ ]
+}
